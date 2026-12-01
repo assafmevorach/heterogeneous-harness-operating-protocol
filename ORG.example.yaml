@@ -1,0 +1,87 @@
+# Copy to a private ORG.yaml. Empty fields and records are proposals only.
+protocol_version: '1.1.0'
+policy_ref: {location: null, revision: null, sha256: null}
+human_owner: null
+primary_operator: null
+deputy: null
+approval_rules:
+  consequential_actions: explicit_owner_authorization
+  owner_channel: null
+  approval_record: null
+data_classes:
+  public: Approved public information.
+  internal: Business information limited to approved participants and destinations.
+  restricted: Sensitive information requiring specific handling and authorized access.
+  secret: Credentials and keys held in approved secret storage.
+record_locations:
+  private_control_plane: null
+  task_ledger: null
+  decisions: null
+  evidence: null
+  incidents: null
+cadence: {trigger: null, check_interval_minutes: null, last_verified: null}
+escalation: {owner_channel: null, emergency_stop: null}
+budgets:
+  currency: null
+  new_spend_limit: 0
+  per_task_metered_limit: 0
+  period: monthly
+  prefer_included_capacity: true
+  protect_premium_capacity: true
+quota_pools:
+  # Reuse the same pool ID wherever the same underlying limit applies.
+  example_pool:
+    provider: null
+    plan: null
+    billing_mode: included # free, included, metered, local
+    monthly_subscription_cost: null
+    currency: null
+    marginal_cost_per_unit: null
+    unit: null
+    window: null
+    limit: null
+    remaining: null
+    observed_at: null
+    reset_at: null
+    reserve_percent: null
+agents:
+  # Mapping keys are participant IDs. Allowed states are pending, session_only,
+  # active, suspended and removed. Availability is tracked separately.
+  operator:
+    state: pending
+    role: operator
+    harness: null
+    model_tier: null
+    strengths: []
+    limits: []
+    permissions: []
+    allowed_data_classes: []
+    quota_pools: []
+    availability: unknown
+    channel: null
+    persistent_config: null
+    policy_ack: null
+    last_seen: null
+    fallback: []
+routing:
+  default_objective: verified_value # quality, speed, cost, verified_value
+  rules:
+    strategy: {preferred: [], fallback: [], quality_floor: evidence_and_tradeoffs}
+    implementation: {preferred: [], fallback: [], quality_floor: qualified_builder}
+    design: {preferred: [], fallback: [], quality_floor: qualified_designer}
+    research: {preferred: [], fallback: [], quality_floor: source_verification}
+    routine: {preferred: [], fallback: [], quality_floor: acceptance_tests}
+    review: {preferred: [], fallback: [], quality_floor: independent_qualified_reviewer}
+continuity:
+  default_mode: hybrid # wait, cover, hybrid
+  mode_by_priority: {}
+  # Proposals. Confirm with the owner. P0 is most urgent.
+  max_wait_hours_by_priority: {P0: 0, P1: 2, P2: 24, P3: 72}
+  unknown_reset: cover_if_eligible_else_block # HYBRID behavior
+  probe_policy: provider_reset_or_bounded_backoff
+  takeover_trigger: null
+  handback: confirmed_transfer
+  return_policy: finish_current_task
+projects: {} # ID to goal, priority, owner, workspace, acceptance, local_rules, budget, reviewer, routing_overrides, state
+channels: {} # ID to purpose, location, identity_binding, allowed_data_classes, verification
+services: {} # ID to purpose, owner, scope, quota_pools, credential_ref (opaque reference only)
