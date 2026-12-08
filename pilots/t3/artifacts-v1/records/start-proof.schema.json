@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HHOP T3 pilot start proof (written by A2 t3-launch; packet P4, N4, L5)",
+  "type": "object",
+  "required": ["record","start_epoch","guard_pre","guard_post","applies_line_seen","listeners","manager_env_diff"],
+  "x-rules": [
+    "guard_pre == guard_post and both start with 'T3-GUARD OK mode=production policy_sha256=<H_PROD>'",
+    "applies_line_seen true",
+    "listeners == ['127.0.0.1:3773'] exactly",
+    "manager_env_diff == 'empty'",
+    "no field contains token, cookie or session values"
+  ]
+}

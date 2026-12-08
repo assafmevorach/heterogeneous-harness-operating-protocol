@@ -1,0 +1,9 @@
+# Required egress hosts and their justification (OT-08 input). Exact names only; no wildcards.
+# STATUS: CANDIDATE. Codex hosts must be confirmed from the pinned Codex rust-v0.174.0 source at
+# build (M-0247 section 0 says source-derived); until then OT-08 checks set equality and form only.
+# host|required_by|justification|status
+api.openai.com|codex 0.174.0|model API calls|CANDIDATE-UNVERIFIED
+auth.openai.com|codex 0.174.0|device-code / token refresh|CANDIDATE-UNVERIFIED
+chatgpt.com|codex 0.174.0|ChatGPT-plan backend for Codex|CANDIDATE-UNVERIFIED
+# T3 v0.1.13 with telemetry:false, connect:false, updates.mode:off, provider update checks off:
+# no T3-required egress host (docs/user/telemetry.md, managed-policy.md at bc0f04da).

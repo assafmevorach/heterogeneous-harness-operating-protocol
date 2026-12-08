@@ -1,0 +1,2 @@
+# Template only. The operator supplies the C4 PUBLIC key at build. The private key never enters D.
+restrict,port-forwarding,permitopen="127.0.0.1:3773",command="/usr/sbin/nologin" ssh-ed25519 OPERATOR_PUBLIC_KEY_SUPPLIED_AT_BUILD t3pilot-forward

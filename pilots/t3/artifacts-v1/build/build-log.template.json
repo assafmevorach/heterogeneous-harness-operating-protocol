@@ -1,0 +1,15 @@
+{
+  "record": "t3-image-build-log",
+  "build_definition_sha256": "<sha256 of build/build-image.sh as executed>",
+  "builder": "<seat>",
+  "non_builder_verifier": "<seat other than builder>",
+  "inputs": [
+    {"name": "t3-0.1.13-linux-x64.tar.gz", "sha256_computed": "<hex>", "sha256_pinned": "64e0f8446d3f618b157d4e5a0a6808ab3c8bf1a1b3e44eab3100e554be05e5d7", "sha256sums_line_match": "<true|false>"},
+    {"name": "codex-package-x86_64-unknown-linux-musl.tar.gz", "sha256_computed": "<hex>", "sha256_pinned": "c354d08714521549f1b7f68de00c1eceab1672ef621f421e803ba056a7a51013", "cosign_verify_blob": "<Verified OK|FAILED>"}
+  ],
+  "base_image": {"name": "<route decision>", "digest": "<hex>", "verified_by": "<non-builder>"},
+  "t3_codex_compatibility": {"codex_version": "0.174.0", "result": "<pass|fail>", "evidence": "<ref>"},
+  "manifests": {"t3-manifest.tsv": "<sha256>", "codex-manifest.tsv": "<sha256>"},
+  "manager_env_recorded": "<true|false>",
+  "sandbox_exception_register": "A11 build/sandbox-exceptions.md (expected: none)"
+}
