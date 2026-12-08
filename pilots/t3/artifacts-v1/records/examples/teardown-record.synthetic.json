@@ -1,0 +1,16 @@
+{
+  "record": "t3-teardown",
+  "pilot_id": "SYNTHETIC-EXAMPLE",
+  "s4_t3_revocation": {"at": "2026-12-20T10:00:00Z", "stopped_before_revoke": true, "pairings_remaining": 0, "sessions_remaining": 0, "connect_devices_remaining": 0, "fallback_used": false, "exit_code": 0},
+  "r1_codex_signout": {"at": "2026-12-20T10:05:00Z", "command_recorded": true, "status": "completed"},
+  "r2_provider_revoke_all": {"at": "2026-12-20T10:10:00Z", "surface": "provider account security page", "status": "completed"},
+  "r3_refused_call": {"at": "2026-12-20T10:15:00Z", "http_status": 401, "refused": true},
+  "cl2_profile_deleted": {"at": "2026-12-20T10:20:00Z", "path": "$HOME/t3pilot-browser-profile", "absent_verified": true, "classes": ["C3", "C6"]},
+  "c4_operator_key": {"at": "2026-12-20T10:21:00Z", "action": "pilot-dedicated private key deleted on operator host", "absent_verified": true},
+  "snapshot_inventory": {"taken_at": "2026-12-20T10:25:00Z", "method": "provider/hypervisor snapshot+backup listing for D", "items": [{"id": "disk-D-root", "kind": "disk"}, {"id": "snap-001", "kind": "snapshot"}]},
+  "deletion_attestations": [{"object_id": "disk-D-root", "attestation_ref": "SYNTHETIC-REF-1"}, {"object_id": "snap-001", "attestation_ref": "SYNTHETIC-REF-2"}],
+  "logs": {"proxy": {"retained": true, "token_sweep": "clean"}, "resolver": {"retained": true, "token_sweep": "clean"}, "journal": {"exported": false}},
+  "destroy": {"at": "2026-12-20T10:30:00Z", "attestation_ref": "SYNTHETIC-REF-3", "post_destroy_probe": "unreachable"},
+  "credential_invalidation": {"method": "R1 sign-out + R2 provider revoke-all + R3 refused call; S4 T3 revoke"},
+  "open_items": []
+}

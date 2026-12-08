@@ -1,0 +1,38 @@
+# Evidence for bundle HASHES.sha256 sha256 7350a96320deb22106616913f9b33fd94ec4a184bbce54a239dfb3825266a4ad (upstream excerpt; content unchanged below)
+# Excerpt 2: codex-rs/config/src/loader/local.rs L302-L331
+# Commit: 2d42293d1d32079068f1e4ed8aa70fdbf146ec01 (tag rust-v0.174.0)
+# Permalink: https://github.com/openai/codex/blob/2d42293d1d32079068f1e4ed8aa70fdbf146ec01/codex-rs/config/src/loader/local.rs#L302-L331
+# Raw: https://raw.githubusercontent.com/openai/codex/2d42293d1d32079068f1e4ed8aa70fdbf146ec01/codex-rs/config/src/loader/local.rs
+# Note: append_legacy_config_layers: pushes LegacyManagedConfigTomlFromFile (and MDM) after all other layers.
+# Convenience copy only; verify against the permalink.
+
+302: fn append_legacy_config_layers(
+303:     output: &mut Vec<LocalTomlLayer<ConfigLayerSource>>,
+304:     loaded: layer_io::LoadedConfigLayers,
+305:     codex_home: &AbsolutePathBuf,
+306: ) -> io::Result<()> {
+307:     if let Some(config) = loaded.managed_config {
+308:         let base_dir = config.file.parent().ok_or_else(|| {
+309:             io::Error::new(
+310:                 io::ErrorKind::InvalidData,
+311:                 format!(
+312:                     "Managed config file {} has no parent directory",
+313:                     config.file.as_path().display()
+314:                 ),
+315:             )
+316:         })?;
+317:         output.push(LocalTomlLayer {
+318:             source: ConfigLayerSource::LegacyManagedConfigTomlFromFile { file: config.file },
+319:             base_dir,
+320:             toml: config.managed_config,
+321:         });
+322:     }
+323:     if let Some(config) = loaded.managed_config_from_mdm {
+324:         output.push(LocalTomlLayer {
+325:             source: ConfigLayerSource::LegacyManagedConfigTomlFromMdm,
+326:             base_dir: codex_home.clone(),
+327:             toml: config.managed_config,
+328:         });
+329:     }
+330:     Ok(())
+331: }

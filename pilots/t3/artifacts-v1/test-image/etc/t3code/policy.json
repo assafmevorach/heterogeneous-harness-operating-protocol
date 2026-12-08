@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "organization": "HHOP T3 Pilot - Option D - TEST image - synthetic test workspace /home/t3pilot/work-test",
+  "settings": {
+    "agentFeedback.mode": {
+      "value": "off",
+      "locked": true
+    },
+    "defaultRuntimeMode": {
+      "value": "approval-required",
+      "locked": true
+    },
+    "enableAgentBrowserAccess": {
+      "value": false,
+      "locked": true
+    },
+    "enablePreviewTunnel": {
+      "value": false,
+      "locked": true
+    },
+    "enableProviderUpdateChecks": {
+      "value": false,
+      "locked": true
+    },
+    "requireConnectDeviceApproval": {
+      "value": true,
+      "locked": true
+    }
+  },
+  "limits": {
+    "maxRuntimeMode": "approval-required",
+    "clients": [
+      "local-browser"
+    ],
+    "connect": false,
+    "webhookTasks": false,
+    "telemetry": false,
+    "browserCookieImport": false,
+    "previewTunnel": false,
+    "worktreeLayoutCommands": false,
+    "providers": {
+      "allowedDrivers": [
+        "codex"
+      ],
+      "instances": {
+        "codex": {
+          "locked": true,
+          "binaryPath": "/opt/codex/0.174.0/bin/codex",
+          "environment": [
+            {
+              "name": "CODEX_HOME",
+              "value": "/home/t3pilot/.codex"
+            },
+            {
+              "name": "HTTPS_PROXY",
+              "value": "http://127.0.0.1:3128"
+            },
+            {
+              "name": "NO_PROXY",
+              "value": "127.0.0.1,localhost"
+            }
+          ]
+        }
+      }
+    },
+    "updates": {
+      "mode": "off",
+      "allowNightly": false
+    }
+  }
+}

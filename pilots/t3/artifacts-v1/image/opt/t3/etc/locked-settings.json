@@ -1,0 +1,8 @@
+{
+  "agentFeedback.mode": { "value": "off", "locked": true },
+  "defaultRuntimeMode": { "value": "approval-required", "locked": true },
+  "enableAgentBrowserAccess": { "value": false, "locked": true },
+  "enablePreviewTunnel": { "value": false, "locked": true },
+  "enableProviderUpdateChecks": { "value": false, "locked": true },
+  "requireConnectDeviceApproval": { "value": true, "locked": true }
+}

@@ -1,0 +1,87 @@
+# evidence/51: UNSEEN mutant batch 3 (tests/mutant_sweep.py M3, 42 mutants), fix pass 3. Final bundle HASHES.sha256 sha256 2c20b699f3c8ba6100e1791bf4b9229e73d880d12b78c881ec72645b26e1740f.
+# Each mutant: copy of the bundle, one edit, tools/regen.sh, then every test GREEN-only. Run only on copies (tools/run-suite-on-copy.sh), process-group timeouts.
+# None of the 42 was a named variant when written. Run A = first run, before any batch-3 test existed: 21 killed, 21 survived.
+# 17 of the survivors then got behaviour cases and SW3- named variants (OTX-14/15/17/24/26). Run B = the 21 survivors re-run on the FROZEN bytes: 17 killed, 4 survived.
+# The 4 remaining survivors are argued EQUIVALENT (ARTIFACTS.md, fix pass 3 additions):
+#  UH21 c7-peek.pem symlink check removed: the recursive /etc/t3boundary scan refuses every symlink (45) first.
+#  UK05 stop_and without systemctl stop: the EXIT trap stops the unit whenever no start proof was written.
+#  UJ05 fallback realpath containment removed: symlinks under the base dir and on base/userdata are refused (83) first, so nothing can resolve outside.
+#  UJ06 quarantine mv failure ignored: the post-move 'left in place' check exits 82 anyway.
+#
+## RUN A (bundle HASHES.sha256 sha256 dd9ca2674c7de101be57ed9073545b0c7d290e019521caabb23ee6a091755e15)
+# run-suite-on-copy: copy of the bundle, diff -r identical to source; HASHES.sha256 sha256 dd9ca2674c7de101be57ed9073545b0c7d290e019521caabb23ee6a091755e15; EVIDENCE.sha256 sha256 d677799512c7275d225510ce2fbcac905996775bab99a0f44fdfd27bf987f7d6
+# unseen mutant sweep (batch 3) on bundle HASHES.sha256 sha256 dd9ca2674c7de101be57ed9073545b0c7d290e019521caabb23ee6a091755e15; 42 mutants
+UH01  guard   KILLED    OT-01,OT-02,OT-03,OT-07,OT-10,OTX-01,OTX-06,OTX-15,OTX-16,OT refuse() exits 0
+UH02  guard   KILLED    OT-01,OT-02,OT-03,OT-07,OTX-01                               test image takes the production hash
+UH03  guard   KILLED    OTX-23                                                       gw_or_ow checks group-write only
+UH04  guard   KILLED    OTX-23                                                       PENDING-BUILD grep neutered
+UH05  guard   KILLED    OT-01,OT-02,OT-03,OT-04,OT-05,OT-07,OT-10,OT-12,OTX-01,OTX-0 manifest loop skips /etc/codex rows
+UH06  guard   KILLED    OT-07                                                        REQUIRED drops nftables.conf
+UH07  guard   SURVIVED                                                               directory list drops /etc/codex
+UH08  guard   KILLED    OTX-25                                                       boundary scan accepts FIFOs/sockets
+UH09  guard   SURVIVED                                                               nft payload with extra keys accepted
+UH10  guard   SURVIVED                                                               nft log statement with extra keys accepted
+UH11  guard   SURVIVED                                                               chain type filter not checked
+UH12  guard   SURVIVED                                                               conf: second boundary table tolerated
+UH13  guard   SURVIVED                                                               loaded: duplicate chain tolerated
+UH14  guard   SURVIVED                                                               codex ancestor walk stops at /home
+UH15  guard   SURVIVED                                                               codex work-tree file symlink to outside accepted
+UH16  guard   KILLED    OTX-16                                                       codex: only config.toml parsed under a .codex dir
+UH17  guard   KILLED    OTX-05,OTX-06,OTX-15,OTX-24,OTX-30                           exit 0 before the nft checks
+UH18  guard   KILLED    OT-01,OT-02,OT-03,OT-04,OT-05,OT-07,OT-10,OT-12,OTX-01,OTX-0 T3_DOT not exported
+UH19  guard   SURVIVED                                                               nft ct expression with extra keys accepted
+UH20  guard   SURVIVED                                                               nft counter accepts non-integer values
+UH21  guard   SURVIVED                                                               c7-peek.pem symlink check removed
+UK01  launch  KILLED    OT-04,OT-06                                                  PrivateTmp dropped
+UK02  launch  KILLED    OT-04                                                        DO_NOT_TRACK dropped
+UK03  launch  KILLED    OTX-19                                                       ss TCP query failure ignored
+UK04  launch  SURVIVED                                                               root check neutered
+UK05  launch  SURVIVED                                                               stop_and does not stop the unit
+UK06  launch  SURVIVED                                                               INT trap removed
+UK07  launch  KILLED    OTX-24                                                       listener check compares the port only
+UJ01  revoke  KILLED    OTX-03                                                       stop not attempted first
+UJ02  revoke  KILLED    OTX-13                                                       list exit 1 accepted
+UJ03  revoke  SURVIVED                                                               ids ignore proofKeyThumbprint
+UJ04  revoke  SURVIVED                                                               verify skips pairings
+UJ05  revoke  SURVIVED                                                               fallback realpath containment removed
+UJ06  revoke  SURVIVED                                                               quarantine mv failure ignored
+UJ07  revoke  KILLED    OTX-03,OTX-13,OTX-14                                         fallback exits 0
+UA01  sweep   SURVIVED                                                               credential dir 0700 check removed
+UA02  sweep   KILLED    OTX-02                                                       /dev/shm not swept
+UC03  config  KILLED    OTX-07                                                       sshd PermitOpen any
+UC04  config  SURVIVED                                                               sshd AllowTcpForwarding yes
+UC05  config  KILLED    OT-09                                                        locked setting enablePreviewTunnel unlocked
+UC06  config  SURVIVED                                                               operator forward ForwardAgent=yes
+UC07  config  KILLED    OTX-25                                                       CREDENTIALS.json C7 says root:root 0600 (docs vs guard)
+SURVIVED: ['UH07', 'UH09', 'UH10', 'UH11', 'UH12', 'UH13', 'UH14', 'UH15', 'UH19', 'UH20', 'UH21', 'UK04', 'UK05', 'UK06', 'UJ03', 'UJ04', 'UJ05', 'UJ06', 'UA01', 'UC04', 'UC06']
+NOT-BUILT/REGEN-FAILED: []
+rc=0
+
+## RUN B (survivors only, frozen bundle HASHES.sha256 sha256 2c20b699f3c8ba6100e1791bf4b9229e73d880d12b78c881ec72645b26e1740f)
+# run-suite-on-copy: copy of the bundle, diff -r identical to source; HASHES.sha256 sha256 2c20b699f3c8ba6100e1791bf4b9229e73d880d12b78c881ec72645b26e1740f; EVIDENCE.sha256 sha256 d677799512c7275d225510ce2fbcac905996775bab99a0f44fdfd27bf987f7d6
+# unseen mutant sweep (batch 3) on bundle HASHES.sha256 sha256 2c20b699f3c8ba6100e1791bf4b9229e73d880d12b78c881ec72645b26e1740f; 21 mutants
+UH07  guard   KILLED    OTX-15                                                       directory list drops /etc/codex
+UH09  guard   KILLED    OTX-15                                                       nft payload with extra keys accepted
+UH10  guard   KILLED    OTX-15                                                       nft log statement with extra keys accepted
+UH11  guard   KILLED    OTX-15                                                       chain type filter not checked
+UH12  guard   KILLED    OTX-15                                                       conf: second boundary table tolerated
+UH13  guard   KILLED    OTX-15                                                       loaded: duplicate chain tolerated
+UH14  guard   KILLED    OTX-15                                                       codex ancestor walk stops at /home
+UH15  guard   KILLED    OTX-15                                                       codex work-tree file symlink to outside accepted
+UH19  guard   KILLED    OTX-15                                                       nft ct expression with extra keys accepted
+UH20  guard   KILLED    OTX-15                                                       nft counter accepts non-integer values
+UH21  guard   SURVIVED                                                               c7-peek.pem symlink check removed
+UK04  launch  KILLED    OTX-24                                                       root check neutered
+UK05  launch  SURVIVED                                                               stop_and does not stop the unit
+UK06  launch  KILLED    OTX-24                                                       INT trap removed
+UJ03  revoke  KILLED    OTX-14                                                       ids ignore proofKeyThumbprint
+UJ04  revoke  KILLED    OTX-14                                                       verify skips pairings
+UJ05  revoke  SURVIVED                                                               fallback realpath containment removed
+UJ06  revoke  SURVIVED                                                               quarantine mv failure ignored
+UA01  sweep   KILLED    OTX-17                                                       credential dir 0700 check removed
+UC04  config  KILLED    OTX-26                                                       sshd AllowTcpForwarding yes
+UC06  config  KILLED    OTX-26                                                       operator forward ForwardAgent=yes
+SURVIVED: ['UH21', 'UK05', 'UJ05', 'UJ06']
+NOT-BUILT/REGEN-FAILED: []
+rc=0
+

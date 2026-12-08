@@ -1,0 +1,138 @@
+#!/bin/bash
+# HHOP T3 pilot revocation (packet v3.0 S4; K-0142 B6 + V2; credential classes C1 and C6).
+# Install: /opt/t3/sbin/t3-revoke  owner root:root  mode 0555  (hash in A5 t3-manifest.tsv)
+# Order is fixed: STOP the unit -> prove it is inactive -> list every pairing and session
+# (fail closed if listing fails or its JSON shape is unknown) -> revoke each -> prove zero remain,
+# including Connect devices. Any list/revoke/verify failure triggers the FALLBACK: move the T3
+# secrets and state databases out of the pilot's reach as root, then prove they are gone. The
+# fallback refuses (83) if any symlink exists under the T3 base dir or a path resolves outside it.
+# This revokes T3-side material only. It does NOT revoke provider credentials (C2, C3): those are
+# R1-R3 (operator/README-revocation.md), a separate, mandatory step.
+# Exit codes: 0 revoked, zero remain | 80 stop failed (do not revoke against a live server; destroy D)
+#             81 list/revoke/verify failed, fallback quarantine done | 82 fallback failed (pilot stop; escalate)
+#             83 fallback refused: symlink under the T3 base dir or path outside it (nothing moved)
+# -p: privileged mode, BASH_ENV/ENV and imported functions are ignored. Every external tool is absolute.
+set -u
+set -o pipefail
+umask 077
+# --- BEGIN SITE CONSTANTS ---
+ROOT=""
+SYSTEMCTL=/usr/bin/systemctl
+RUNUSER=/usr/sbin/runuser
+T3_BIN=/opt/t3/0.1.13/bin/t3
+JQ=/usr/bin/jq
+QUAR_DIR=/root/t3-quarantine
+T3_TIMEOUT=30
+# --- END SITE CONSTANTS ---
+DATE=/usr/bin/date
+MKDIR=/usr/bin/mkdir
+MV=/usr/bin/mv
+FIND=/usr/bin/find
+REALPATH=/usr/bin/realpath
+TIMEOUT=/usr/bin/timeout
+UNIT=t3pilot-server
+BASE=/home/t3pilot/.t3
+log() { echo "t3-revoke: $*" >&2; }
+
+# 1. STOP before revoke.
+"$SYSTEMCTL" stop "$UNIT" >/dev/null 2>&1
+if "$SYSTEMCTL" is-active --quiet "$UNIT"; then
+  "$SYSTEMCTL" kill --signal=SIGKILL "$UNIT" >/dev/null 2>&1
+  /usr/bin/sleep 2
+  if "$SYSTEMCTL" is-active --quiet "$UNIT"; then
+    log "STOP FAILED: refusing to revoke against a live server; destroy D (packet section 8)"; exit 80
+  fi
+fi
+log "unit inactive"
+
+# NEW-1: every t3 call is bounded. A hung call is killed (TERM, then KILL 5 s later) and returns
+# non-zero (124/137), which is a failure and leads to the fallback.
+t3() { "$TIMEOUT" -k 5 "$T3_TIMEOUT" "$RUNUSER" -u t3pilot -- "$T3_BIN" auth "$@" --base-dir "$BASE" </dev/null; }
+
+# list_json KIND: prints the raw JSON list. Fails (non-zero) if the t3 CLI fails (D1: no pipe).
+list_json() {
+  local out rc
+  out=$(t3 "$1" list --json); rc=$?
+  [ "$rc" -eq 0 ] || { log "$1 list failed (exit $rc)"; return 1; }
+  printf '%s' "$out"
+}
+
+# count_entries KIND: total number of entries over EVERY JSON document in the list output (D1d: a
+# second document is counted, not discarded), independent of any ID key name (D2). Fail closed (non-zero)
+# on: no document at all, non-JSON or partial output, or any shape other than the known one for KIND.
+# Known shapes at T3 bc0f04da (apps/server/src/cliAuthFormat.ts): pairing and session lists are JSON
+# arrays of objects; connect-device list is {"waiting":[objects],"trusted":[objects]}. A bare string,
+# null, number or any other wrapper is UNKNOWN and fails (it never counts as zero).
+COUNT_JQ='
+def objs: if type == "array" and all(.[]; type == "object") then length else error("entries are not objects") end;
+def one: if $kind == "connect-device" then
+           (if type == "object" and (keys | sort) == ["trusted","waiting"] then ((.waiting | objs) + (.trusted | objs))
+            else error("unknown connect-device shape") end)
+         else
+           (if type == "array" then objs else error("unknown list shape") end)
+         end;
+if length == 0 then error("no JSON document") else (map(one) | add) end'
+count_entries() { "$JQ" -e -s --arg kind "$1" "$COUNT_JQ" 2>/dev/null; }
+
+# ids for revocation: every entry must carry a recognised ID key, otherwise fail (cannot revoke all).
+IDS_JQ='
+if type == "array" then
+  [ .[] | if type == "object" then (.id // .sessionId // .session_id // .proofKeyThumbprint // null) else null end ] as $ids
+  | if any($ids[]; . == null) then error("entry without recognised id") else $ids[] end
+else error("unknown list shape") end'
+ids_of() { "$JQ" -r "$IDS_JQ" 2>/dev/null; }   # no -e: an empty list prints nothing and is valid
+
+failed=0
+# 2. revoke all pairings and sessions (session revoke also ends a Connect device's trust).
+for kind in pairing session; do
+  if ! doc=$(list_json "$kind"); then failed=1; continue; fi
+  if ! n=$(printf '%s' "$doc" | count_entries "$kind"); then log "$kind list: unknown JSON shape, sessions may remain"; failed=1; continue; fi
+  if ! list=$(printf '%s' "$doc" | ids_of); then log "$kind list: entry without a recognised id, cannot revoke all"; failed=1; continue; fi
+  for id in $list; do
+    t3 "$kind" revoke "$id" >/dev/null || failed=1
+  done
+done
+# 3. verify zero remain, by entry COUNT (not by ID key), including Connect devices.
+for kind in pairing session connect-device; do
+  if ! doc=$(list_json "$kind"); then failed=1; continue; fi
+  if ! left=$(printf '%s' "$doc" | count_entries "$kind"); then log "$kind verify: unknown JSON shape, sessions may remain"; failed=1; continue; fi
+  [[ "$left" =~ ^[0-9]+$ ]] || { log "$kind verify: count not a number"; failed=1; continue; }
+  [ "$left" = 0 ] || { log "$kind entries remain after revoke: $left"; failed=1; }
+done
+if [ "$failed" = 0 ]; then log "zero pairings, sessions and connect devices remain"; exit 0; fi
+
+# 4. FALLBACK (K-0084/K-0142 V2): quarantine T3 secrets and state as root, then prove absence.
+# D9: the base dir is pilot-writable. Refuse symlinks anywhere under it, and require every path
+# that root will move to resolve inside the real base dir.
+base="$ROOT$BASE"
+[ -L "$base" ] && { log "fallback refused: $BASE is a symlink"; exit 83; }
+[ -d "$base" ] || { log "fallback: $BASE absent"; exit 82; }
+links=$("$FIND" "$base" -type l -print 2>/dev/null) || { log "fallback: cannot scan $BASE"; exit 82; }
+[ -z "$links" ] || { log "fallback refused: symlink under $BASE"; exit 83; }
+real_base=$("$REALPATH" -e -- "$base") || exit 82
+for comp in userdata; do
+  [ -L "$base/$comp" ] && { log "fallback refused: symlink $comp"; exit 83; }
+done
+
+ts=$("$DATE" +%Y%m%dT%H%M%S)
+q="$ROOT$QUAR_DIR/$ts"
+moved=0
+cands=()
+for p in "$base/userdata/secrets" "$base"/userdata/*.sqlite*; do
+  [ -e "$p" ] || [ -L "$p" ] || continue
+  [ -L "$p" ] && { log "fallback refused: symlink ${p#$ROOT}"; exit 83; }
+  rp=$("$REALPATH" -e -- "$p") || exit 82
+  case "$rp" in "$real_base"/*) ;; *) log "fallback refused: ${p#$ROOT} resolves outside $BASE"; exit 83 ;; esac
+  cands+=("$p")
+done
+"$MKDIR" -p -m 0700 "$q" || exit 82
+for p in "${cands[@]}"; do
+  "$MV" -- "$p" "$q/" || exit 82
+  moved=1
+done
+for p in "$base/userdata/secrets" "$base"/userdata/*.sqlite*; do
+  if [ -e "$p" ] || [ -L "$p" ]; then log "fallback left $p in place"; exit 82; fi
+done
+[ "$moved" = 1 ] || { log "fallback found nothing to move; state layout unknown"; exit 82; }
+log "revoke failed; fallback quarantined T3 secrets/state to $QUAR_DIR/$ts (root-only)"
+exit 81

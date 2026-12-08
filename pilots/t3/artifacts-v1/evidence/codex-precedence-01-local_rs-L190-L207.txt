@@ -1,0 +1,26 @@
+# Evidence for bundle HASHES.sha256 sha256 7350a96320deb22106616913f9b33fd94ec4a184bbce54a239dfb3825266a4ad (upstream excerpt; content unchanged below)
+# Excerpt 1: codex-rs/config/src/loader/local.rs L190-L207
+# Commit: 2d42293d1d32079068f1e4ed8aa70fdbf146ec01 (tag rust-v0.174.0)
+# Permalink: https://github.com/openai/codex/blob/2d42293d1d32079068f1e4ed8aa70fdbf146ec01/codex-rs/config/src/loader/local.rs#L190-L207
+# Raw: https://raw.githubusercontent.com/openai/codex/2d42293d1d32079068f1e4ed8aa70fdbf146ec01/codex-rs/config/src/loader/local.rs
+# Note: Executor-local layer order: System, User, then project layers appended, then legacy managed layers appended last (highest precedence when folded).
+# Convenience copy only; verify against the permalink.
+
+190:     let mut config_layers = vec![
+191:         LocalTomlLayer {
+192:             source: ConfigLayerSource::System { file: system_file },
+193:             base_dir: system.base_dir,
+194:             toml: system.toml,
+195:         },
+196:         LocalTomlLayer {
+197:             source: ConfigLayerSource::User {
+198:                 file: user_file,
+199:                 profile: None,
+200:             },
+201:             base_dir: user.base_dir,
+202:             toml: user.toml,
+203:         },
+204:     ];
+205:     append_project_layers(fs, &mut config_layers, project_layers.layers).await?;
+206: 
+207:     append_legacy_config_layers(&mut config_layers, loaded_managed, &codex_home)?;

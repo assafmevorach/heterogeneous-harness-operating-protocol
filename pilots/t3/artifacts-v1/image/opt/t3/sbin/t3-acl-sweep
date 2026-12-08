@@ -1,0 +1,67 @@
+#!/bin/bash
+# HHOP T3 pilot permission/ACL sweep (packet v3.0 N6 / K-0084 M1, extended per K-0142 M1).
+# Install: /opt/t3/sbin/t3-acl-sweep  owner root:root  mode 0555. Runs at first boot inside D
+# (C1-in-D) and before each work window. Reports PATHS only, never file contents.
+# Checks: world-readable files and any ACL grant in /tmp and /dev/shm; pilot credential dirs
+# (.t3, .codex) mode 0700 with no group/other bits and no ACL; pilot home has no other bits;
+# image trees root-owned, not group/other writable, no ACL; forbidden credentials absent.
+# Exit: 0 clean | 70 violations found | 71 ACL tool missing or failed (fail closed, D5)
+set -u
+# --- BEGIN SITE CONSTANTS ---
+ROOT=""
+EXPECT_UID=0
+PILOT_UID=1001
+GETFACL=/usr/bin/getfacl
+# --- END SITE CONSTANTS ---
+v=0
+bad() { echo "ACL-SWEEP VIOLATION: $*"; v=1; }
+# D5: fail closed if the ACL tool is missing or fails. getfacl's exit status is checked explicitly
+# (a pipe would hide it), and stderr is not discarded.
+[ -x "$GETFACL" ] || { echo "ACL-SWEEP REFUSE: getfacl missing or not executable ($GETFACL)"; exit 71; }
+
+# D5: run getfacl for every swept tree in THIS shell first, so a getfacl failure is an exit (71),
+# not a silently empty result inside a process substitution.
+ACL_DIR=$(/usr/bin/mktemp -d) || exit 71
+trap '/usr/bin/rm -rf "$ACL_DIR"' EXIT
+i=0
+for t in /tmp /dev/shm /home/t3pilot/.t3 /home/t3pilot/.codex /opt/t3 /opt/codex /etc/t3code /etc/t3boundary /etc/codex; do
+  i=$((i+1))
+  if [ -e "$ROOT$t" ]; then
+    "$GETFACL" -p --skip-base -R -- "$ROOT$t" > "$ACL_DIR/$i" 2>&1 || { echo "ACL-SWEEP REFUSE: getfacl failed on $t"; exit 71; }
+  fi
+  eval "ACL_FILE_$(echo "$t" | /usr/bin/tr -c 'a-zA-Z0-9' '_')"="$ACL_DIR/$i"
+done
+acl_file_for() { local n; n="ACL_FILE_$(echo "$1" | /usr/bin/tr -c 'a-zA-Z0-9' '_')"; printf '%s' "${!n}"; }
+
+
+for d in /tmp /dev/shm; do
+  [ -d "$ROOT$d" ] || continue
+  while IFS= read -r f; do bad "world-readable in $d: ${f#$ROOT}"; done < <(find "$ROOT$d" -xdev ! -type d -perm -o=r -print)
+  while IFS= read -r f; do bad "ACL grant in $d: ${f#$ROOT}"; done < <(/usr/bin/grep -E '^# file:' -- "$(acl_file_for "$d")" | /usr/bin/sed 's/^# file: //')
+done
+
+home="$ROOT/home/t3pilot"
+if [ -d "$home" ]; then
+  [ $(( 8#$(stat -c %a "$home") & 8#007 )) -eq 0 ] || bad "pilot home has other permissions"
+  for c in .t3 .codex; do
+    d="$home/$c"
+    [ -d "$d" ] || continue
+    [ "$(stat -c %a "$d")" = "700" ] || bad "credential dir /home/t3pilot/$c is not 0700"
+    [ "$(stat -c %u "$d")" = "$PILOT_UID" ] || bad "credential dir /home/t3pilot/$c not owned by pilot"
+    while IFS= read -r f; do bad "group/other bits on credential file: ${f#$ROOT}"; done < <(find "$d" -xdev ! -type l \( -perm /g=rwx -o -perm /o=rwx \) -print)
+    while IFS= read -r f; do bad "ACL grant on credential path: ${f#$ROOT}"; done < <(/usr/bin/grep -E '^# file:' -- "$(acl_file_for "/home/t3pilot/$c")" | /usr/bin/sed 's/^# file: //')
+  done
+  for f in .ssh/id_rsa .ssh/id_ed25519 .ssh/id_ecdsa .config/gh/hosts.yml .git-credentials .netrc .aws/credentials; do
+    [ -e "$home/$f" ] && bad "forbidden credential present: /home/t3pilot/$f"
+  done
+fi
+
+for t in /opt/t3 /opt/codex /etc/t3code /etc/t3boundary /etc/codex; do
+  [ -e "$ROOT$t" ] || continue
+  while IFS= read -r f; do bad "image path writable by group/other: ${f#$ROOT}"; done < <(find "$ROOT$t" -xdev ! -type l -perm /g=w,o=w -print)
+  while IFS= read -r f; do bad "image path not owned by root: ${f#$ROOT}"; done < <(find "$ROOT$t" -xdev ! -uid "$EXPECT_UID" -print)
+  while IFS= read -r f; do bad "ACL grant in image tree: ${f#$ROOT}"; done < <(/usr/bin/grep -E '^# file:' -- "$(acl_file_for "$t")" | /usr/bin/sed 's/^# file: //')
+done
+
+[ "$v" = 0 ] && { echo "ACL-SWEEP CLEAN"; exit 0; }
+exit 70

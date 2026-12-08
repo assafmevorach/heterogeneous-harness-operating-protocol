@@ -1,0 +1,9 @@
+# PENDING-ROUTE: upstream DoT resolver for the chosen route. Install path at build:
+# /etc/t3boundary/unbound-route.conf. Must equal UPSTREAM_DOT_V4 in route.conf.
+# 192.0.2.0/24 is the RFC 5737 documentation range: placeholders only, not a live host.
+forward-zone:
+  name: "."
+  forward-tls-upstream: yes
+  # @853 = DNS-over-TLS; #name = TLS authentication name the upstream certificate must match
+  # (placeholder, filled by the owner route decision together with the address).
+  forward-addr: 192.0.2.53@853#dot-upstream.invalid

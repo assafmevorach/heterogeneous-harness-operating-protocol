@@ -1,0 +1,18 @@
+{
+  "artifact": "A8",
+  "name": "T3_SERVER_PORT",
+  "value": 3773,
+  "host": "127.0.0.1",
+  "derived_from": {
+    "repo": "pingdotgg/t3code",
+    "tag": "v0.1.13",
+    "commit": "bc0f04da94f64b5e487c598761a43b4cf06b2ac9",
+    "file": "apps/server/src/config.ts",
+    "line": 30,
+    "text": "export const DEFAULT_PORT = 3773;",
+    "file_sha256": "a0d9b111d3763c578d7ca79f470eab2721fa4f2925a1c0d731cc52fab6202ea6"
+  },
+  "why_explicit": "apps/server/src/cli/config.ts at bc0f04da: with no --port and mode != desktop the server calls selectAutomaticPort(DEFAULT_PORT, host); with no --host and mode web it may bind 0.0.0.0 (privateNetworkOnly). Both --host and --port are therefore passed explicitly.",
+  "used_by": ["A2 argv --port", "A2 post-start listener check", "operator forward -L 127.0.0.1:3773:127.0.0.1:3773", "sshd PermitOpen 127.0.0.1:3773"],
+  "no_other_port": true
+}
