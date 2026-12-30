@@ -32,6 +32,7 @@ flowchart TD
 | [USER_GUIDE.md](USER_GUIDE.md) | Onboarding, daily commands, staffing, budgets and recovery for the human owner |
 | [SKILL.md](SKILL.md) | Concise operating instructions for AI participants |
 | [DISPATCH.md](DISPATCH.md) | The dispatch rule: what, how to act, how to report back, SLA, with a copy-paste template |
+| [QUEUE.md](QUEUE.md) | The job queue: pull, do not push; availability registry, claim protocol, SLA breach returns the job |
 | [ORG.example.yaml](ORG.example.yaml) | Starter fields for your private organization configuration |
 | [SECURITY.md](SECURITY.md) | Security limits and responsible reporting |
 
