@@ -33,6 +33,7 @@ flowchart TD
 | [SKILL.md](SKILL.md) | Concise operating instructions for AI participants |
 | [DISPATCH.md](DISPATCH.md) | The dispatch rule: what, how to act, how to report back, SLA, with a copy-paste template |
 | [QUEUE.md](QUEUE.md) | The job queue: pull, do not push; availability registry, claim protocol, SLA breach returns the job |
+| [IDENTITY.md](IDENTITY.md) | Seat identity and listening: one identification name per seat, no posting under another's name, roll call is the listening test |
 | [ORG.example.yaml](ORG.example.yaml) | Starter fields for your private organization configuration |
 | [SECURITY.md](SECURITY.md) | Security limits and responsible reporting |
 
