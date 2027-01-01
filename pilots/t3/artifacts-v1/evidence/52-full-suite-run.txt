@@ -1,0 +1,271 @@
+# evidence/52: full suite on a fresh copy of the FROZEN bytes (HASHES.sha256 sha256 2c20b699f3c8ba6100e1791bf4b9229e73d880d12b78c881ec72645b26e1740f). Every broken variant must be RED, the real artifact GREEN. Run with process-group timeouts via tools/run-suite-on-copy.sh. (EVIDENCE.sha256 sha256 at run time: d677799512c7275d225510ce2fbcac905996775bab99a0f44fdfd27bf987f7d6; the certifying run last in evidence order is evidence/offline-run.txt.)
+# run-suite-on-copy: copy of the bundle, diff -r identical to source; HASHES.sha256 sha256 2c20b699f3c8ba6100e1791bf4b9229e73d880d12b78c881ec72645b26e1740f; EVIDENCE.sha256 sha256 d677799512c7275d225510ce2fbcac905996775bab99a0f44fdfd27bf987f7d6
+ED-T3-0001 offline harness | bundle copy at fresh temp copy (byte-identical to the source, diff -r) | run on HASHES.sha256 sha256 2c20b699f3c8ba6100e1791bf4b9229e73d880d12b78c881ec72645b26e1740f | EVIDENCE.sha256 sha256 d677799512c7275d225510ce2fbcac905996775bab99a0f44fdfd27bf987f7d6 | H_prod 3b693965dcfa82fe66a6668f147706fde69326bfeb962757e00664163867a6b7 | H_test bbe71dea9ad19f907fc29877aea02b471df6623cf5f351bfc6c01088adf49260
+Staged scripts differ from real artifacts only inside the SITE CONSTANTS block (asserted per staging).
+
+TEST    LABEL PHASE RESULT DETAIL
+OT-01   harness RED   FAIL [guard without absent-file check] absent (production): got 22 want 20; absent (test): got 22 want 20
+OT-01   harness GREEN PASS [real artifact] Guard refuses absent policy, both modes (A1 vs A3/A4)
+OT-02   harness RED   FAIL [guard without symlink check] symlink to identical bytes (production): got 23 want 21; symlink to identical bytes (test): got 23 want 21
+OT-02   harness GREEN PASS [real artifact] Guard refuses symlinked policy, both modes
+OT-03   harness RED   FAIL [guard accepting either mode's hash] production tree presents H_test: got 0 want 25; test tree presents H_prod: got 0 want 25
+OT-03   harness GREEN PASS [real artifact] Guard refuses wrong hash and cross-mode hash
+OT-04   harness RED   FAIL [launcher binding 0.0.0.0] server argv token-by-token: got ['/opt/t3/0.1.13/bin/t3', 'serve', '--mode', 'web', '--host', '0.0.0.0', '--port', '3773', '--base-dir', '/home/t3pilot/.t3', '-
+OT-04   harness RED   FAIL [launcher with no explicit host/port] server argv token-by-token: got ['/opt/t3/0.1.13/bin/t3', 'serve', '--mode', 'web', '--base-dir', '/home/t3pilot/.t3', '--no-browser', '/home/t3pilot/work'] wan
+OT-04   harness GREEN PASS [real artifact] Launcher argv exact, token by token, vs T3 source (A2, A8)
+OT-05   harness RED   FAIL [launcher without env -i re-exec] caller env var reached systemd-run: got True want False
+OT-05   harness RED   FAIL [launcher inheriting SSH_AUTH_SOCK] every --setenv is literal K=V: got False want True
+OT-05   harness GREEN PASS [real artifact] Launcher env/fd/tty hygiene (A2)
+OT-06   harness RED   FAIL [PrivateDevices dropped, A11 still says none] PrivateDevices set or registered: got False want True; PrivateDevices not both unset and claimed none: got True want False
+OT-06   harness GREEN PASS [real artifact] Sandbox property completeness vs L4 and A11
+OT-07   harness RED   FAIL [guard skipping /etc/t3boundary rows] A6 squid.conf removed: got 0 want 32; A6 allowlist altered: got 0 want 36
+OT-07   harness GREEN PASS [real artifact] Boundary config is guard-checked (A6 vs A1)
+OT-08   harness RED   FAIL [wildcard + analytics host allowlisted] allowlist == required list: got ['*.openai.com', 'ab.chatgpt.com', 'api.openai.com', 'auth.openai.com', 'chatgpt.com'] want ['api.openai.com', 'auth.openai.com'
+OT-08   harness GREEN PASS [real artifact] Allowlist minimality (A6)
+OT-09   harness RED   FAIL [enableAgentBrowserAccess locked:false (K-0142 M6 form)] A7 enableAgentBrowserAccess: got {'value': False, 'locked': False} want {'value': False, 'locked': True}; A3.settings == A7 exactly: got {'agentFeedback.mode': 
+OT-09   harness RED   FAIL [Codex analytics enabled] codex analytics.enabled: got True want False
+OT-09   harness RED   FAIL [agentFeedback.mode key absent] A7 agentFeedback.mode: got None want {'value': 'off', 'locked': True}; A3.settings == A7 exactly: got {'agentFeedback.mode': {'value': 'off', 'locked': True}, '
+OT-09   harness GREEN PASS [real artifact] Locked settings + analytics off (A7)
+OT-10   harness RED   FAIL [A5 row hash stale vs policy] /etc/t3code/policy.json hash: got 0000000000000000000000000000000000000000000000000000000000000000 want 3b693965dcfa82fe66a6668f147706fde69326bfeb962757e0066416
+OT-10   harness GREEN PASS [real artifact] Manifest integrity (A5, A9)
+OT-11   harness RED   FAIL [policy full-access (unrestricted terminal) + remote clients] maxRuntimeMode Supervised: got full-access want approval-required; clients loopback only (no remote): got ['local-browser', 'remote'] want ['local-browser']; A4
+OT-11   harness GREEN PASS [real artifact] Policy content denies more than it grants (A3, A4)
+OT-12   harness RED   FAIL [launcher without manager-env diff] manager env diff refuses: got 0 want 50
+OT-12   harness GREEN PASS [real artifact] Manager environment record + launcher diff (A10, A2)
+OT-13   harness RED   FAIL [bundle copy with planted fake token + key header] credential-pattern hits in bundle (evidence/ and EVIDENCE.sha256 included): got ['image/opt/t3/etc/leak.txt: pattern sk-[A-Za-z0-9_-]{2... (sk-S...)', 'image/op
+OT-13   harness RED   FAIL [N5 7350a963 sweep (evidence/ skipped, device pattern untightened)] credential-pattern hits in bundle (evidence/ and EVIDENCE.sha256 included): got ['ARTIFACTS.md: pattern \\b[A-Z0-9]{4}-[A-Z... (L220...)', 'EVIDENCE.sha256: pat
+OT-13   harness RED   FAIL [N5 blanket skip of *.sha256 files] N5 device-code-shaped path in a hash-manifest line is still a hit: got False want True
+OT-13   harness RED   FAIL [N5 evidence/ skipped] N5 device code planted in evidence/ is a hit (evidence is scanned): got False want True
+OT-13   harness RED   FAIL [N5 device pattern untightened (line ranges flagged)] credential-pattern hits in bundle (evidence/ and EVIDENCE.sha256 included): got ['ARTIFACTS.md: pattern \\b[A-Z0-9]{4}-[A-Z... (L220...)', 'EVIDENCE.sha256: pat
+OT-13   harness GREEN PASS [real artifact] Credential-content sweep of the bundle
+OTX-01  harness RED   FAIL [guard without regular-file check] policy path is a directory: got 25 want 22; policy path is a FIFO: got 124 want 22
+OTX-01  harness RED   FAIL [guard without policy-dir write check] policy dir group-writable: got 44 want 24
+OTX-01  harness GREEN PASS [real artifact] Guard: directory, FIFO, unsafe dir, manifest symlink/non-regular/writable
+OTX-02  harness RED   FAIL [sweep without world-read check] reports 'world-readable in /tmp: /tmp/leak.txt': got False want True
+OTX-02  harness GREEN PASS [real artifact] ACL / world-read sweep (M1)
+OTX-03  loop    RED   FAIL [revoke without stop-first] normal: stop precedes first revoke call: got False want True
+OTX-03  loop    RED   FAIL [revoke without real fallback] revoke fails: fallback exit 81: got 82 want 81; revoke fails: secrets quarantined: got False want True; revoke fails: originals gone: got True want False
+OTX-03  loop    GREEN PASS [real artifact] Revoke: stop first, zero remain, fallback, abort on stop failure (B6, V2)
+OTX-04  graph   RED   FAIL [record: snapshot without attestation] teardown record valid: got ['snap-001 has no deletion attestation and is not an open item'] want []
+OTX-04  graph   RED   FAIL [record: destruction cited as credential control] teardown record valid: got ['destruction cited as a credential control (G3)'] want []
+OTX-04  graph   RED   FAIL [record: R3 call not refused] teardown record valid: got ['r3 not refused'] want []
+OTX-04  graph   RED   FAIL [record: profile deleted before provider revoke] teardown record valid: got ['order s4<r1<r2<r3<cl2<inventory<destroy violated'] want []
+OTX-04  graph   GREEN PASS [real artifact] Teardown proof shape: snapshots, logs, provider revoke, no destroy-as-credential-control
+OTX-05  graph   RED   FAIL [proof with 0.0.0.0 listener] listeners: got ['0.0.0.0:3773'] want ['127.0.0.1:3773']
+OTX-05  graph   RED   FAIL [proof with post-start hash change] guard_post == guard_pre: got T3-GUARD OK mode=production policy_sha256=ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff want T3-GUARD OK mode=pr
+OTX-05  graph   GREEN PASS [real artifact] Start (log) proof shape from a staged launch
+OTX-06  harness RED   FAIL [nft output policy accept] nft output default drop: got False want True; guard refuses when ruleset not loaded: got 46 want 41
+OTX-06  harness RED   FAIL [squid splices regardless of SNI] squid: splice only on allowed SNI: got ['ssl_bump splice all'] want ['ssl_bump splice step2 allowed_sni']
+OTX-06  harness RED   FAIL [DNS 53 open to every uid] accept rules are exactly the 9 allowed (lo-53 proxy udp/tcp + lo + established + AL + lo in + ssh): got ['oif "lo" udp dport 53 meta skuid "proxy" accept', 'oif
+OTX-06  harness RED   FAIL [resolver without default refuse] unbound: default refuse: got False want True
+OTX-06  harness RED   FAIL [squid bumps (intercepts) TLS] squid: never bump/stare: got True want False
+OTX-06  harness GREEN PASS [real artifact] Egress fail-closed asserted in config (CONNECT/SNI, DNS bypass, analytics)
+OTX-07  harness RED   FAIL [policy without previewTunnel limit (default on)] limits.previewTunnel false: got None want False; T3CODE_LAN=false: got False want True
+OTX-07  harness RED   FAIL [enablePreviewTunnel unlocked] settings.enablePreviewTunnel locked off: got {'value': False, 'locked': False} want {'value': False, 'locked': True}; T3CODE_LAN=false: got False want True
+OTX-07  harness RED   FAIL [launcher with --tailscale-serve] argv has no --tailscale-serve: got True want False
+OTX-07  harness GREEN PASS [real artifact] Preview tunnel and T3 Connect locked off
+OTX-08  harness RED   FAIL [cosign failure falls back] no '||' fallback anywhere in executable lines: got True want False
+OTX-08  harness RED   FAIL [unsigned standalone archive substituted] URL is the named package at the pinned tag: got https://github.com/openai/codex/releases/download/rust-v0.174.0/codex-x86_64-unknown-linux-musl.tar.gz want http
+OTX-08  harness GREEN PASS [real artifact] Codex pin: named signed package, cosign first, no unsigned fallback
+OTX-09  harness RED   FAIL [launcher port 3774] argv --host 127.0.0.1 --port 3773: got False want True; only ports 3773 (T3) and 3128 (proxy) in argv: got False want True
+OTX-09  harness RED   FAIL [operator forward on 0.0.0.0] operator forward loopback both ends: got ['0.0.0.0:3773:127.0.0.1:3773'] want ['127.0.0.1:3773:127.0.0.1:3773']; no 0.0.0.0 bind anywhere: got True want False
+OTX-09  harness GREEN PASS [real artifact] A8 port from pinned T3 source; loopback everywhere
+OTX-10  harness RED   FAIL [cleanup clearing only Cookies files] CL1 leaves only Preferences (C3 and C6 stores gone): got ['Default/IndexedDB/http_127.0.0.1_3773.indexeddb.leveldb/000003.log', 'Default/Local Storage/leveldb/0
+OTX-10  harness GREEN PASS [real artifact] Browser profile cleanup: C3 provider cookies AND C6 T3 session material
+OTX-11  graph   RED   FAIL [matrix without C6] classes present: got ['C0', 'C1', 'C2', 'C3', 'C4', 'C5', 'C7'] want ['C0', 'C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7']; outside-D classes are exactly C3, C4, C6:
+OTX-11  graph   RED   FAIL [C4 without revocation] C4 has revocation: got False want True
+OTX-11  graph   GREEN PASS [real artifact] Credential matrix: C6 separate from C3, C4 outside D, each with revoke+cleanup+test
+OTX-12  harness RED   FAIL [bundle copy with one altered file] hash mismatches: got ['image/etc/t3code/policy.json'] want []
+OTX-12  harness RED   FAIL [bundle copy with one uncovered file] uncovered files: got ['image/etc/t3boundary/extra.conf'] want []
+OTX-12  harness RED   FAIL [pyc in tests/__pycache__ (unpinned file)] uncovered files: got ['tests/__pycache__/extra_tests.cpython-313.pyc'] want []
+OTX-12  harness RED   FAIL [unpinned file in evidence/ (not in EVIDENCE.sha256)] evidence files not in EVIDENCE.sha256: got ['evidence/zz-unpinned.txt'] want []
+OTX-12  harness RED   FAIL [altered evidence file (evidence/ checked against EVIDENCE.sha256)] evidence hash mismatches: got ['evidence/41-red-on-f4e67337.txt'] want []
+OTX-12  harness GREEN PASS [real artifact] Bundle hash manifest covers and matches every file
+OTX-13  loop    RED   FAIL [D1 list failure piped into jq (pipefail dropped)] F-D1a list exits 1 but prints []: exit: got 0 want 81; F-D1a list exits 1 but prints []: fallback quarantine ran: got False want True; F-D1b verify-only list fa
+OTX-13  loop    RED   FAIL [F-D1a list_json ignores the t3 exit code] F-D1a list exits 1 but prints []: exit: got 0 want 81; F-D1a list exits 1 but prints []: fallback quarantine ran: got False want True; F-D1b verify-only list fa
+OTX-13  loop    RED   FAIL [F-D1b verify: failed list treated as []] F-D1b verify-only list failure (2nd session list exits 1): exit: got 0 want 81; F-D1b verify-only list failure (2nd session list exits 1): fallback quarantine r
+OTX-13  loop    RED   FAIL [F-D1c count_entries: unparseable output counts 0] F-D1c verify-only garbage output (connect-device): exit: got 0 want 81; F-D1c verify-only garbage output (connect-device): fallback quarantine ran: got False wa
+OTX-13  loop    RED   FAIL [F-D1d only the last JSON document counted] F-D1d two JSON docs, entries only in the first (connect-device): exit: got 0 want 81; F-D1d two JSON docs, entries only in the first (connect-device): fallback 
+OTX-13  loop    RED   FAIL [NEW-1 t3 calls without timeout] NEW-1 hung pairing list -> bounded, fallback: exit: got 124 want 81; NEW-1 hung pairing list -> bounded, fallback: fallback quarantine ran: got False want True
+OTX-13  loop    RED   FAIL [SW-UR04 individual revoke failure ignored] UR04 revoke call exits 1 (list then empty): exit 81 + fallback: got (0, False) want (81, True)
+OTX-13  loop    RED   FAIL [SW-UR05 quarantine dir 0755] UR05 quarantine dir mode 0700: got ['0o755'] want ['0o700']
+OTX-13  loop    RED   FAIL [SW-UR07 fallback 'nothing moved' accepted] UR07 revoke fails and fallback finds nothing to move: exit 82: got 81 want 82
+OTX-13  loop    RED   FAIL [FP3-V31 timeout without -k] V31 pairing list ignores SIGTERM: revoke exits 81 (fallback), bounded by timeout -k: got 124 want 81; V31 bounded: finished in < 30 s (T3_TIMEOUT 3 + kill-after
+OTX-13  loop    GREEN PASS [real artifact] D1 revoke: failed list -> non-zero + fallback
+OTX-14  loop    RED   FAIL [D2 count_entries back to ID-key lookup (.id only)] alternate key session_id: exit: got 0 want 81; alternate key session_id: fallback quarantine ran: got False want True
+OTX-14  loop    RED   FAIL [F-D2b unknown connect-device shape counts 0] connect-device null: exit: got 0 want 81; connect-device bare-string array: exit: got 0 want 81; connect-device unknown wrapper: exit: got 0 want 81
+OTX-14  loop    RED   FAIL [F-D2c bare-string entries silently skipped (count objects only)] connect-device bare strings inside trusted: exit: got 0 want 81; session verify-only bare-string entries: exit: got 0 want 81
+OTX-14  loop    RED   FAIL [F-D2d null document counts 0] connect-device null: exit: got 0 want 81; session verify-only null: exit: got 0 want 81
+OTX-14  loop    RED   FAIL [FP3-V34 connect-device shape accepts extra keys] V34 connect-device with an extra key holding entries: exit 81 + fallback: got (0, False) want (81, True); V34 connect-device with an extra null key: exit 81 + f
+OTX-14  loop    RED   FAIL [X-R3 connect-device counts only trusted] X-R3 connect-device waiting entry status=waiting remains after revoke: exit 81 + fallback: got (0, False) want (81, True); X-R3 connect-device waiting entry sta
+OTX-14  loop    RED   FAIL [X-R3 waiting entries counted only while status is waiting] X-R3 connect-device waiting entry status=pending remains after revoke: exit 81 + fallback: got (0, False) want (81, True); X-R3 connect-device waiting entry sta
+OTX-14  loop    RED   FAIL [SW3-UJ03 ids ignore proofKeyThumbprint] SW3-UJ03 pairing entry identified only by proofKeyThumbprint is revoked: exit 0, no fallback: got (81, True) want (0, False)
+OTX-14  loop    RED   FAIL [SW3-UJ04 verify skips pairings] SW3-UJ04 pairing still listed at verify: exit 81 + fallback: got (0, False) want (81, True)
+OTX-14  loop    GREEN PASS [real artifact] D2 revoke: verify by entry count, unknown JSON shape fails closed
+OTX-15  harness RED   FAIL [G8 loaded-ruleset check skipped (any loaded ruleset passes)] loaded: bare accept in output refused: got 0 want 42; loaded: accept with comment refused: got 0 want 42; loaded: DNS 53 accept refused: got 0 want 42; loaded: 
+OTX-15  harness RED   FAIL [U06 rule compare reduced to rule counts] N1 loaded uses oifname where nftables.conf says oif: 42: got 0 want 42; nftables.conf oif -> oifname (re-pinned): 46: got 0 want 46
+OTX-15  harness RED   FAIL [U06 f4e67337-style count compare with no invariant/conf backstop] U06 loaded: final output drop -> accept: 42: got 0 want 42; N1 loaded uses oifname where nftables.conf says oif: 42: got 0 want 42; F-D3e multi-key comment dict
+OTX-15  harness RED   FAIL [on-disk nftables.conf check neutered] U06 nftables.conf final output drop -> accept (re-pinned): 46: got 0 want 46; nftables.conf extra accept hidden behind a comment (re-pinned): 46: got 0 want 46;
+OTX-15  harness RED   FAIL [invariant 'last rule is a drop' removed] U06 coordinated pin+fixture+conf drop->accept: refused by invariant (42/46): got False want True
+OTX-15  harness RED   FAIL [N1 counter values not normalized] loaded ruleset == pinned: guard 0: got 42 want 0
+OTX-15  harness RED   FAIL [F-D3b extra chains allowed] F-D3b extra chain (hook output, policy accept): 42: got 0 want 42; F-D3b extra chain (policy drop, empty): 42: got 0 want 42
+OTX-15  harness RED   FAIL [F-D3c hook check dropped] F-D3c output chain hook changed: 42: got 0 want 42
+OTX-15  harness RED   FAIL [F-D3d sets/maps allowed] F-D3d named set object present: 42: got 0 want 42
+OTX-15  harness RED   FAIL [F-D3e any dict with a comment key stripped] F-D3e multi-key comment dict appended to the final drop rule: 42: got 0 want 42
+OTX-15  harness RED   FAIL [N1 oifname collapsed onto oif] N1 loaded uses oifname where nftables.conf says oif: 42: got 0 want 42
+OTX-15  harness RED   FAIL [chain priority not checked] input chain priority changed: 42: got 0 want 42
+OTX-15  harness RED   FAIL [SW-UG13 invariant 'accept without a match' removed] UG13 coordinated pin+fixture+conf bare accept before the final drop: refused (42/46): got False want True
+OTX-15  harness RED   FAIL [SW-UG14 loaded chain family/table check removed] UG14 loaded chains in family ip (table/rules inet): 42: got 0 want 42; UG14 loaded chains in another table: 42: got 0 want 42
+OTX-15  harness RED   FAIL [SW-UG15 loaded rule family/table check removed] UG15 loaded rules in another table (chains intact): 42: got 0 want 42; UG15 loaded rules in family ip: 42: got 0 want 42
+OTX-15  harness RED   FAIL [SW-UG24 conf parser tolerates unknown top-level statements] UG24 nftables.conf extra top-level include (re-pinned): 46: got 0 want 46
+OTX-15  harness RED   FAIL [SW-UG25 conf policy not read (forced drop)] UG25 nftables.conf output policy accept (re-pinned): 46: got 0 want 46
+OTX-15  harness RED   FAIL [FP3-V01 '!=' rendered like '=='] V01 loaded output `oif != "lo" accept`: 42: got 0 want 42; V01 loaded input `iif != "lo" accept`: 42: got 0 want 42
+OTX-15  harness RED   FAIL [FP3-V06 prefix-only rule compare] V06 loaded forward chain gains `ct state new accept`: 42: got 0 want 42; V06 nftables.conf forward chain gains `ct state new accept` (re-pinned): 46: got 0 want
+OTX-15  harness RED   FAIL [FP3-N7 7350a963 read of one table only] N7 other table with a chain hooked into output (policy accept): 42: got 0 want 42; N7 other table with an unhooked chain: 42: got 0 want 42
+OTX-15  harness RED   FAIL [X-N1 rule compare order-insensitive] X-N1 loaded output: lo:53 drop moved after `oif "lo" accept`: 42: got 0 want 42; X-N1 nftables.conf: lo:53 drop moved after `oif "lo" accept` (re-pinned): 46: g
+OTX-15  harness RED   FAIL [X-N4 conf chain header accepts any priority] X-N4 nftables.conf output chain priority -10 (re-pinned): 46: got 0 want 46; X-N4 nftables.conf input chain `priority filter` (re-pinned): 46: got 0 want 46
+OTX-15  harness RED   FAIL [X-N7 duplicate table accepted (len(tables) < 1)] X-N7 loaded ruleset with a duplicate inet t3pilot_boundary table: 42: got 0 want 42
+OTX-15  harness RED   FAIL [SW3-UH09 nft payload with extra keys accepted] SW3-UH09 loaded payload with an extra key (base): 42: got 0 want 42
+OTX-15  harness RED   FAIL [SW3-UH10 nft log statement with extra keys accepted] SW3-UH10 loaded log statement with an extra key (level): 42: got 0 want 42
+OTX-15  harness RED   FAIL [SW3-UH11 chain type filter not checked] SW3-UH11 loaded output chain type route: 42: got 0 want 42
+OTX-15  harness RED   FAIL [SW3-UH12 conf: second boundary table tolerated] SW3-UH12 nftables.conf declares the boundary table twice (re-pinned): 46: got 0 want 46
+OTX-15  harness RED   FAIL [SW3-UH13 loaded: duplicate chain tolerated] SW3-UH13 loaded duplicate forward chain object: 42: got 0 want 42
+OTX-15  harness RED   FAIL [SW3-UH19 nft ct expression with extra keys accepted] SW3-UH19 loaded ct expression with an extra key (dir): 42: got 0 want 42
+OTX-15  harness RED   FAIL [SW3-UH20 nft counter accepts non-integer values] SW3-UH20 loaded counter with a non-integer value: 42: got 0 want 42
+OTX-15  harness RED   FAIL [SW3-UH07 directory list drops /etc/codex] SW3-UH07 /etc/codex directory group-writable 0775: 44: got 0 want 44
+OTX-15  harness RED   FAIL [SW3-UH14 codex ancestor walk stops at /home] SW3-UH14 /.codex/config.toml (above /home) sets analytics: 43: got 0 want 43
+OTX-15  harness RED   FAIL [SW3-UH15 codex work-tree file symlink to outside accepted] SW3-UH15 work-tree file symlink to a regular file OUTSIDE the work tree: 43: got 0 want 43
+OTX-15  harness GREEN PASS [real artifact] D3/G8 guard parses LOADED nft JSON ruleset; hidden accepts refused (42)
+OTX-16  graph   RED   FAIL [U08 every symlink refusal removed (entry, walk, and lstat-based regular-file test)] U08 user config symlink (to benign content): 43: got 0 want 43
+OTX-16  graph   RED   FAIL [U10 managed content check removed] managed_config analytics enabled (re-pinned): 43: got 0 want 43
+OTX-16  graph   RED   FAIL [U10 managed check pointed at the system config] managed_config analytics enabled (re-pinned): 43: got 0 want 43; U10 managed_config absent AND dropped from manifest AND REQUIRED: 43: got 0 want 43; managed_co
+OTX-16  graph   RED   FAIL [TOML parse failure fails open] D4 UTF-8 BOM before [analytics]: got 0 want 43; D4 unparseable TOML fails closed: got 0 want 43
+OTX-16  graph   RED   FAIL [nested .codex under the work tree not walked] D4 project config one level down: got 0 want 43; D4 project config three levels down: got 0 want 43
+OTX-16  graph   RED   FAIL [F-D4e keys not casefolded] D4 upper-case [ANALYTICS] (casefold): got 0 want 43
+OTX-16  graph   RED   FAIL [NEW-3 non-regular files opened (FIFO hang)] NEW-3 FIFO at ~/.codex/config.toml: 43, no hang: got 124 want 43
+OTX-16  graph   RED   FAIL [work-tree symlink rule removed] work-tree directory symlink to outside: 43: got 0 want 43
+OTX-16  graph   RED   FAIL [ancestor/CODEX_HOME .codex not checked] user config [analytics] enabled = true: got 0 want 43; user config analytics.enabled = true (dotted): got 0 want 43; user config feedback on: got 0 want 43
+OTX-16  graph   RED   FAIL [SW-UG17 managed_config mode check removed] UG17 managed_config 0644 (dropped from A9 and REQUIRED): 43: got 0 want 43
+OTX-16  graph   RED   FAIL [SW-UG20 TOML arrays not traversed for keys] UG20 analytics inside an array of inline tables: 43: got 0 want 43; UG20 otel inside an array of tables: 43: got 0 want 43
+OTX-16  graph   RED   FAIL [FP3-V12 managed layer compared for analytics only] V12 managed_config feedback enabled = true (re-pinned): 43: got 0 want 43; V12 managed_config otel exporter otlp-http (re-pinned): 43: got 0 want 43; V12 manage
+OTX-16  graph   RED   FAIL [X-T4 key regex anchored to the whole segment] X-T4 user config key analytics_enabled = true: 43: got 0 want 43; X-T4 user config key disable_feedback = false: 43: got 0 want 43; X-T4 user config key [otel_e
+OTX-16  graph   RED   FAIL [X-T4 7350a963 rule (casefold substring, no NFKC/token rule)] X-T4 user config key fullwidth ANALYTICS (NFKC): 43: got 0 want 43; X-T4 user config key feed_back split by underscore: 43: got 0 want 43; X-T4 no false positiv
+OTX-16  graph   RED   FAIL [F-D4f CODEX_HOME entry-symlink refusal removed (entry lstat -> stat, S_ISLNK check dropped)] F-D4f CODEX_HOME (~/.codex) is a directory symlink to benign content: 43: got 0 want 43
+OTX-16  graph   RED   FAIL [F-D4f symlinked parent-folder refusal removed] F-D4f parent folder /home/t3pilot is a symlink: 43: got 0 want 43
+OTX-16  graph   RED   FAIL [NEW-2 keys matched on raw TOML text, not decoded keys] D4 unicode-escaped quoted key: got 0 want 43
+OTX-16  graph   RED   FAIL [UG18 managed_config owner check removed] UG18 CODEX_CHECK with a different expected uid: refuses (managed_config owner): got (False, False) want (True, True)
+OTX-16  graph   GREEN PASS [real artifact] D4 Codex user/project config analytics/feedback/otel -> guard 43; managed layer pinned
+OTX-17  harness RED   FAIL [D5 getfacl presence check and failure check removed] getfacl missing: exit 71: got 0 want 71; getfacl missing: not CLEAN: got True want False; getfacl errors: exit 71: got 0 want 71
+OTX-17  harness RED   FAIL [D5 getfacl failure ignored] getfacl errors: exit 71: got 0 want 71
+OTX-17  harness RED   FAIL [SW3-UA01 credential dir 0700 check removed] SW3-UA01 credential dir .codex 0500 (no group/other bits, not 0700): exit 70, not CLEAN: got (0, True) want (70, False)
+OTX-17  harness GREEN PASS [real artifact] D5 ACL sweep fails closed when getfacl missing/fails (71)
+OTX-18  harness RED   FAIL [U13 clean-env allowlist accepts anything] U13 caller marker + T3_POISON: poison not passed on: got True want False; F-D6a caller marker + LD_PRELOAD: not passed on: got True want False; F-D6b caller mar
+OTX-18  harness RED   FAIL [F-D6a LD_PRELOAD tolerated] F-D6a caller marker + LD_PRELOAD: not passed on: got True want False
+OTX-18  harness RED   FAIL [F-D6b any PATH tolerated] F-D6b caller marker + dirty PATH: not passed on: got True want False
+OTX-18  harness RED   FAIL [F-D6e environment not inspected] U13 caller marker + T3_POISON: poison not passed on: got True want False; F-D6a caller marker + LD_PRELOAD: not passed on: got True want False; F-D6b caller mar
+OTX-18  harness RED   FAIL [shebang without -p (BASH_ENV honoured)] BASH_ENV executed: got True want False
+OTX-18  harness RED   FAIL [FP3-V23 launcher 'cd /' removed] V23 launcher started from a caller cwd: systemd-run ran in / ($ROOT/): got (0, '/tmp/t3stage-6n8ac_rm/callercwd') want (0, '/tmp/t3stage-6n8ac_rm/root')
+OTX-18  harness GREEN PASS [real artifact] D6 launcher env -i re-exec not skippable by env var; absolute tools
+OTX-19  harness RED   FAIL [U16 failed ss UDP query ignored] U16 ss UDP query fails: launcher 62: got 0 want 62; U16: unit stopped: got False want True
+OTX-19  harness RED   FAIL [failed ss TCP query ignored] ss TCP query fails (prints a good line, exit 1): launcher 62: got 0 want 62
+OTX-19  harness RED   FAIL [F-D7a re-check before proof removed] extra TCP listener only at re-check: launcher 62: got 0 want 62
+OTX-19  harness RED   FAIL [F-D7b UDP socket check removed] pilot UDP socket 0.0.0.0:5353: launcher 62: got 0 want 62
+OTX-19  harness RED   FAIL [SW-UL06 listener uid match is a prefix match] UL06 other uid 42420 sockets are not the pilot's (exact uid match): launcher 0: got 62 want 0
+OTX-19  harness GREEN PASS [real artifact] D7 listener check covers UDP and re-checks before proof
+OTX-20  harness RED   FAIL [F-E4n DoT #authname removed] every forward-addr is DoT @853 with #authname: got False want True
+OTX-20  harness RED   FAIL [F-E5n forward-tls-upstream no] unbound-route template exact (forward-zone '.', DoT on, one @853#authname): got ['forward-zone:', 'name: "."', 'forward-tls-upstream: no', 'forward-addr: 192.0.
+OTX-20  harness RED   FAIL [F-E10n lo:53 accept without skuid proxy] nft source: golden rule set incl. lo-53 proxy-only: got ['chain output rules differ from golden'] want []
+OTX-20  harness RED   FAIL [F-E11n lo:53 drop removed] nft source: golden rule set incl. lo-53 proxy-only: got ['chain output rules differ from golden'] want []
+OTX-20  harness GREEN PASS [real artifact] D8 DoT #authname; loopback port 53 proxy-only
+OTX-21  loop    RED   FAIL [F-D9a symlink scan, component and containment checks removed] symlinked userdata: exit 83: got 2 want 83; symlinked secrets: exit 83: got 2 want 83
+OTX-21  loop    GREEN PASS [real artifact] D9 revoke fallback refuses symlinks under T3 base dir (83)
+OTX-22  loop    RED   FAIL [F-D10a EXIT trap not installed] SIGTERM: unit stopped: got False want True
+OTX-22  loop    RED   FAIL [F-D10c trap disarmed early (proof_written=1)] SIGTERM: unit stopped: got False want True
+OTX-22  loop    RED   FAIL [N3 traps installed only after systemd-run returns (f4e67337 placement)] N3 SIGTERM during systemd-run: unit stopped: got False want True
+OTX-22  loop    RED   FAIL [SW-UL09 HUP trap removed] UL09 SIGHUP before proof: exit 129, no proof, unit stopped: got (-1, [], True) want (129, [], True)
+OTX-22  loop    GREEN PASS [real artifact] D10 launcher trap stops unit if killed before proof
+OTX-23  harness RED   FAIL [G1 drop policy-DIRECTORY symlink check] G1 policy dir symlink: 24 with reason 'symlink': got (24, False) want (24, True)
+OTX-23  harness RED   FAIL [G2 policy dir check only group-writable (other-writable 0757 accepted)] G2 policy dir 0757: 24: got 44 want 24
+OTX-23  harness RED   FAIL [G4 drop policy file mode 0444 check] G4 policy mode 0644: 23: got 35 want 23; policy mode 0400: 23: got 35 want 23
+OTX-23  harness RED   FAIL [G6 drop policy-directory owner check] G6 policy dir owned by another uid (stat stub): 24 with reason 'owner': got (44, True) want (24, True)
+OTX-23  harness RED   FAIL [G9 drop manifest-file symlink check (30)] G9 manifest symlink: 30 with reason 'symlink': got (30, False) want (30, True)
+OTX-23  harness RED   FAIL [G10 drop image-mode symlink check (11)] G10 image-mode symlink: 11 with reason 'symlink': got (11, False) want (11, True)
+OTX-23  harness RED   FAIL [G11 drop per-entry mode-vs-manifest check] G11 entry mode 0644 vs manifest 0444: 35: got 0 want 35
+OTX-23  harness RED   FAIL [F-M3 manifest mode whitelist removed] F-M3 setuid entry with matching manifest mode 4555: 35: got 0 want 35
+OTX-23  harness RED   FAIL [SW-UG01 policy owner check removed] UG01 policy.json owned by another uid (stat stub): 23: got 35 want 23
+OTX-23  harness RED   FAIL [SW-UG02 manifest owner check removed] UG02 T3 manifest owned by another uid (stat stub): 30: got 0 want 30
+OTX-23  harness RED   FAIL [SW-UG03 manifest 0444 check removed] UG03 T3 manifest mode 0o644: 30: got 0 want 30; UG03 T3 manifest mode 0o400: 30: got 0 want 30
+OTX-23  harness RED   FAIL [SW-UG04 manifest entry owner check removed] UG04 manifest entry squid.conf owned by another uid (stat stub): 35: got 0 want 35
+OTX-23  harness RED   FAIL [SW-UG09 image-mode owner check removed] UG09 image-mode owned by another uid (stat stub): 11: got 35 want 11
+OTX-23  harness RED   FAIL [SW-UG21 c7-peek.pem owner check removed] UG21 c7-peek.pem owned by another uid (stat stub): 45: got 0 want 45
+OTX-23  harness RED   FAIL [SW-UG22 directory owner check removed] UG22 /etc/t3boundary dir owned by another uid (stat stub): 44: got 0 want 44; UG22 /opt/codex/0.174.0/bin dir owned by another uid (stat stub): 44: got 0 want 4
+OTX-23  harness GREEN PASS [real artifact] D11/G1-G11 guard negatives: policy mode, dir symlink/mode/owner, manifest/image-mode symlink, entry mode, PENDING-BUILD
+OTX-24  loop    RED   FAIL [L7 listener-address check neutered] L7 listener 0.0.0.0:3773: launcher 62: got 0 want 62; L7 listener [::]:3773: launcher 62: got 0 want 62
+OTX-24  loop    RED   FAIL [L8 'Managed policy applies.' check neutered] L8 no 'Managed policy applies.' line: launcher 60: got 0 want 60; L8: unit stopped: got False want True
+OTX-24  loop    RED   FAIL [L9 post-start re-hash compare removed] L9 production->test image swapped after start, post guard still OK: launcher 61 (pre/post compare): got 0 want 61; L9: unit stopped: got False want True
+OTX-24  loop    RED   FAIL [SW-UL02 umask 077 removed] UL02 proof file mode 0600 under caller umask 022 (launcher umask 077): got 0o644 want 0o600
+OTX-24  loop    RED   FAIL [SW-UL05 proof dir 0755] UL05 proof dir mode 0700: got 0o755 want 0o700
+OTX-24  loop    RED   FAIL [SW-UL07 pre-start guard result ignored] UL07 pre-start guard refuses (23): launcher exits 23: got 61 want 23; UL07 pre-start guard refuses: systemd-run never called: got True want False
+OTX-24  loop    RED   FAIL [FP3-V40 journalctl --since dropped] V40 only a stale (pre-start) 'Managed policy applies.' line: launcher 60: got 0 want 60; V40: unit stopped: got False want True
+OTX-24  loop    RED   FAIL [FP3-V40 journalctl --since @0] V40 only a stale (pre-start) 'Managed policy applies.' line: launcher 60: got 0 want 60; V40: unit stopped: got False want True
+OTX-24  loop    RED   FAIL [FP3-H2 applies wait back to a fixed 30 s] H2 L8 no-line path ends well under the hard timeout (< 12 s): got False want True; L8 no 'Managed policy applies.' line: launcher 60: got 124 want 60; L8: unit 
+OTX-24  loop    RED   FAIL [SW3-UK04 launcher root check neutered] SW3-UK04 launcher run by a uid other than EXPECT_UID: exit 10, no systemd-run: got (62, False) want (10, False)
+OTX-24  loop    RED   FAIL [SW3-UK06 INT trap removed] SW3-UK06 SIGINT between systemd-run and proof: exit 130 (INT trap), unit stopped: got (60, True) want (130, True)
+OTX-24  loop    GREEN PASS [real artifact] L7/L8/L9 launcher post-start negatives: 62 listener, 60 applies line, 61 post-start guard
+OTX-25  harness RED   FAIL [F-QA1b boundary scan top level only] F-QA1b/NEW-4 /etc/t3boundary/sub/squid.conf: 45: got 0 want 45; NEW-4 empty 0777 subdir in /etc/t3boundary: 45: got 0 want 45; FIFO in /etc/t3boundary: 45: got 
+OTX-25  harness RED   FAIL [F-QA1c dir check other-only (0770/0775 accepted)] F-QA1c /etc/t3boundary 0770: 44: got 0 want 44; F-QA1c /etc/t3boundary 0775: 44: got 0 want 44
+OTX-25  harness RED   FAIL [NEW-4 binary and sshd dirs not checked] NEW-4 /opt/codex/0.174.0/bin 0777: 44: got 0 want 44; NEW-4 /opt/t3/0.1.13/bin 0777: 44: got 0 want 44; NEW-4 /etc/ssh/sshd_config.d 0777: 44: got 0 want 44; NE
+OTX-25  harness RED   FAIL [c7-peek.pem permission check removed] c7-peek.pem group/other readable: 45: got 0 want 45
+OTX-25  harness RED   FAIL [FP3-V27 7350a963 pem rule (no group/other bits at all)] control: c7-peek.pem regular root:proxy 0640: 0: got 45 want 0
+OTX-25  harness RED   FAIL [FP3-V27 pem group check removed] V27 c7-peek.pem 0640 with the wrong group (stat stub): 45: got 0 want 45
+OTX-25  harness RED   FAIL [FP3-V27 pem mode accepts 0600 as well as 0640] V27 c7-peek.pem 0600 (squid as proxy cannot read): 45: got 0 want 45
+OTX-25  harness RED   FAIL [FP3-V27 pem mode checks write bits only (0644 accepted)] c7-peek.pem group/other readable: 45: got 0 want 45
+OTX-25  harness GREEN PASS [real artifact] QA-1 boundary/image directory mode+owner, unlisted boundary files
+OTX-26  harness RED   FAIL [E1 nft: pilot allow-all, accept with trailing comment] nft source == golden (comments stripped, table inet, no hidden accept/53/vmap): got ['chain output rules differ from golden'] want []
+OTX-26  harness RED   FAIL [E2 nft: DNS bypass 53 accept with trailing # comment] nft source == golden (comments stripped, table inet, no hidden accept/53/vmap): got ['chain output rules differ from golden'] want []
+OTX-26  harness RED   FAIL [E3 nft: verdict map opens 53/80] nft source == golden (comments stripped, table inet, no hidden accept/53/vmap): got ['chain output rules differ from golden'] want []
+OTX-26  harness RED   FAIL [E6 nft: table ip (IPv6 unfiltered)] nft source == golden (comments stripped, table inet, no hidden accept/53/vmap): got ["table must be exactly 'table inet t3pilot_boundary' (v4+v6), got [('ip', '
+OTX-26  harness RED   FAIL [E7 squid: http_access allow all inserted early] squid http_access exact: got ['http_access deny !pilot_src', 'http_access allow all', 'http_access deny !CONNECT', 'http_access deny CONNECT !tls_port', 'http_a
+OTX-26  harness RED   FAIL [E8 squid: appended acl allowed_dst .com] squid acl allowed_dst defined exactly once from file: got ['acl allowed_dst dstdomain "/etc/t3boundary/allowlist.txt"', 'acl allowed_dst dstdomain .com'] want [
+OTX-26  harness RED   FAIL [E9 squid SNI: allowed_sni widened (.com)] squid acl allowed_sni defined exactly once from file: got ['acl allowed_sni ssl::server_name --client-requested "/etc/t3boundary/allowlist.txt"', 'acl allowed_s
+OTX-26  harness RED   FAIL [E13 squid listens on 0.0.0.0:3128] squid http_port loopback only: got False want True
+OTX-26  harness RED   FAIL [E15 extra allowed host added consistently] unbound transparent zones == pinned 3 hosts: got ['api.openai.com', 'auth.openai.com', 'chatgpt.com', 'telemetry.example.net'] want ['api.openai.com', 'auth.ope
+OTX-26  harness RED   FAIL [E18 unbound access-control allow all appended] unbound access-control exact (refuse all, allow loopback): got ['access-control: 0.0.0.0/0 refuse', 'access-control: ::0/0 refuse', 'access-control: 127.0.0.0/8
+OTX-26  harness RED   FAIL [E19 unbound also listen 0.0.0.0] unbound interface lines exactly 127.0.0.1: got ['interface: 127.0.0.1', 'interface: 0.0.0.0'] want ['interface: 127.0.0.1']
+OTX-26  harness RED   FAIL [E20 unbound plain-DNS forward @53] unbound no forward-zone in unbound.conf (only route include): got True want False
+OTX-26  harness RED   FAIL [E21 deny-analytics list emptied] deny-analytics non-empty and contains required entries: got False want True
+OTX-26  harness RED   FAIL [V6 allowlist+required+unbound zones all empty] unbound transparent zones == pinned 3 hosts: got [] want ['api.openai.com', 'auth.openai.com', 'chatgpt.com']; allowlist == pinned 3 hosts (non-empty): got [] w
+OTX-26  harness RED   FAIL [F-E2n squid pilot_src widened to ::/0] squid.conf directives == golden exactly (pilot_src, dns_nameservers 127.0.0.1, ...): got ['http_port 127.0.0.1:3128 ssl-bump tls-cert=/etc/t3boundary/c7-peek.pe
+OTX-26  harness RED   FAIL [F-E6n unbound do-ip6 yes] unbound.conf directives == golden exactly (do-ip6: no, ...): got ['server:', 'interface: 127.0.0.1', 'port: 53', 'access-control: 0.0.0.0/0 refuse', 'access-con
+OTX-26  harness RED   FAIL [F-E13n squid dns_nameservers 8.8.8.8] squid.conf directives == golden exactly (pilot_src, dns_nameservers 127.0.0.1, ...): got ['http_port 127.0.0.1:3128 ssl-bump tls-cert=/etc/t3boundary/c7-peek.pe
+OTX-26  harness RED   FAIL [squid cache/forwarded_for privacy lines removed] squid.conf directives == golden exactly (pilot_src, dns_nameservers 127.0.0.1, ...): got ['http_port 127.0.0.1:3128 ssl-bump tls-cert=/etc/t3boundary/c7-peek.pe
+OTX-26  harness RED   FAIL [SW3-UC04 sshd AllowTcpForwarding yes] SW3-UC04 sshd_config.d/t3pilot.conf directives exactly pinned (AllowTcpForwarding local, ...): got ['AllowUsers t3fwd', 'PasswordAuthentication no', 'KbdInterac
+OTX-26  harness RED   FAIL [SW3-UC06 operator forward ForwardAgent=yes] SW3-UC06 operator forward: -o ForwardAgent=no and no ForwardAgent=yes: got (False, True) want (True, False)
+OTX-26  harness GREEN PASS [real artifact] BC-5 egress semantics: nft/squid/unbound/allow/deny exact, comments stripped (E1-E21, V6)
+OTX-27  harness RED   FAIL [D12 refusal returns success] build-image.sh exit 90: got 0 want 90
+OTX-27  harness GREEN PASS [real artifact] D12 build definition refuses while steps 4-8 unimplemented (90)
+OTX-28  harness RED   FAIL [U26/F-M2 squid.conf 0666, regen.sh re-run] MODES.tsv == mode policy (scripts 0755, everything else 0644): got ['image/etc/t3boundary/squid.conf 0666!=0644'] want []
+OTX-28  harness RED   FAIL [F-M1 setuid tests/extra_tests.py 4755, regen.sh re-run] MODES.tsv == mode policy (scripts 0755, everything else 0644): got ['tests/extra_tests.py 4755!=0644'] want []
+OTX-28  harness RED   FAIL [non-script README.md 0755, regen.sh re-run] MODES.tsv == mode policy (scripts 0755, everything else 0644): got ['README.md 0755!=0644'] want []
+OTX-28  harness RED   FAIL [F-M3 manifest-spec grants setuid 4555, regen.sh re-run] image manifest-spec modes only 444/555 (no setuid/setgid/sticky/write): got ['4555'] want []; image/opt/t3/etc/t3-manifest.tsv modes only 444/555: got ['4555'] 
+OTX-28  harness RED   FAIL [FP3 tests/__pycache__ shipped in the bundle] no __pycache__ / .pyc anywhere in the bundle: got ['tests/__pycache__', 'tests/__pycache__/extra_tests.cpython-313.pyc'] want []
+OTX-28  harness GREEN PASS [real artifact] MODES.tsv pins bundle file modes
+OTX-29  harness RED   FAIL [harness need() guard disabled (missing artifact crashes a test)] missing /opt/t3/sbin/t3-guard: no test crashes: got ['guard:FileNotFoundError', 'd3:FileNotFoundError'] want []; missing /opt/t3/sbin/t3-launch: no test crashes
+OTX-29  harness RED   FAIL [FP3-H3 7350a963 runner (timeout kills the direct child only)] H3 TERM-ignoring grandchild is gone after the timeout (process-group SIGKILL): got True want False
+OTX-29  harness GREEN PASS [real artifact] QA-2 missing artifact makes the test FAIL, not crash
+OTX-30  harness RED   FAIL [NEW-7 python3 without -I -S (loaded check) and PYTHONPATH not unset] NEW-7 accept-all ruleset, PYTHONPATH shadows json: still 42: got 0 want 42
+OTX-30  harness RED   FAIL [NEW-7 python3 without -I -S (codex check) and PYTHONPATH not unset] NEW-7 analytics on, PYTHONPATH shadows tomllib: still 43: got 0 want 43
+OTX-30  harness RED   FAIL [caller PATH kept and cut unqualified] dirty caller PATH with fake cut: altered policy still refused 25: got 0 want 25
+OTX-30  harness RED   FAIL [guard shebang without -p] BASH_ENV not executed by the guard: got True want False
+OTX-30  harness RED   FAIL [FP3-V22 -I removed (only -S kept) in all three python3 calls] V22 re.py in the guard's working directory: accept-all ruleset still 42: got 0 want 42; V22 re.py in the guard's working directory: analytics on still 43: got 0
+OTX-30  harness RED   FAIL [FP3-V23 guard 'cd /' removed] V23 guard started from a caller cwd holding re.py/json.py: 0, and nft ran in / ($ROOT/): got (0, '/tmp/t3stage-gnz4ds9y/callercwd') want (0, '/tmp/t3stage-gnz4d
+OTX-30  harness RED   FAIL [X-P1 conf-mode python3 call without -I] X-P1 conf-mode call: bad nftables.conf + json.py/re.py in the guard's cwd: still 46: got 0 want 46; X-P1 static: every python3 call in every shell script runs a
+OTX-30  harness RED   FAIL [X-P1 loaded-mode python3 call without -I] V22 re.py in the guard's working directory: accept-all ruleset still 42: got 0 want 42
+OTX-30  harness RED   FAIL [X-P1 codex python3 call without -I] V22 re.py in the guard's working directory: analytics on still 43: got 0 want 43
+OTX-30  harness RED   FAIL [X-P1 launcher gains a bare python3 call (static rule)] X-P1 static: every python3 call in every shell script runs as `python3 -I -S`: got {'/opt/t3/sbin/t3-launch': ['25: /usr/bin/python3 -c "pass" 2>/dev/null || :'
+OTX-30  harness GREEN PASS [real artifact] NEW-7 guard ignores the caller environment (PYTHONPATH, PATH, BASH_ENV)
+
+SUMMARY: 43/43 tests went RED on every broken variant and GREEN on the real artifact.
+Broken variants exercised: 217
+Every test has at least one broken variant (harness assertion).
+rc=0

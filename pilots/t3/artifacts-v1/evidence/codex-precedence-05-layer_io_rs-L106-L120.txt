@@ -1,0 +1,23 @@
+# Evidence for bundle HASHES.sha256 sha256 7350a96320deb22106616913f9b33fd94ec4a184bbce54a239dfb3825266a4ad (upstream excerpt; content unchanged below)
+# Excerpt 5: codex-rs/config/src/loader/layer_io.rs L106-L120
+# Commit: 2d42293d1d32079068f1e4ed8aa70fdbf146ec01 (tag rust-v0.174.0)
+# Permalink: https://github.com/openai/codex/blob/2d42293d1d32079068f1e4ed8aa70fdbf146ec01/codex-rs/config/src/loader/layer_io.rs#L106-L120
+# Raw: https://raw.githubusercontent.com/openai/codex/2d42293d1d32079068f1e4ed8aa70fdbf146ec01/codex-rs/config/src/loader/layer_io.rs
+# Note: Managed config file is read from that path when not ignored.
+# Convenience copy only; verify against the permalink.
+
+106:     let managed_config = if ignore_default_managed_config {
+107:         None
+108:     } else {
+109:         read_config_from_path(
+110:             fs,
+111:             &managed_config_path,
+112:             /*log_missing_as_info*/ false,
+113:             strict_config,
+114:         )
+115:         .await?
+116:         .map(|loaded| MangedConfigFromFile {
+117:             managed_config: loaded,
+118:             file: managed_config_path,
+119:         })
+120:     };

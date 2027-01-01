@@ -1,0 +1,181 @@
+#!/bin/bash -p
+# HHOP T3 pilot launcher (artifact A2; packet v3.0 L1-L5, P4, N4; K-0142 B4, N4, M6/V4).
+# Install: /opt/t3/sbin/t3-launch  owner root:root  mode 0555  (hash in A5 t3-manifest.tsv)
+# The ONLY launch path. systemd-run transient unit; no setsid/setpriv fallback exists.
+# Exit codes: 0 started and proven | 1-41 guard refusal (passed through) | 50 manager env diff |
+# 51 manager env record pending | 52 unit already active | 53 systemd-run failed |
+# 60 "Managed policy applies." not seen | 61 post-start re-hash failed | 62 listener not exactly 127.0.0.1:3773
+set -u
+# L3: never inherit the caller's environment (D6). Re-exec with an empty environment unless this
+# process IS the re-exec: the marker is an argv token that only our own exec adds, and the
+# environment must contain nothing but bash's own bookkeeping variables. An env var preset by the
+# caller (e.g. T3_LAUNCH_CLEAN=1) cannot skip this. Shebang -p: BASH_ENV/ENV ignored.
+__clean=1
+[ "${1:-}" = "--t3-env-clean" ] || __clean=0
+while IFS= read -r __kv; do
+  case "$__kv" in PWD=*|OLDPWD=*|SHLVL=*|_=*|PATH=/usr/sbin:/usr/bin:/sbin:/bin) ;; *) __clean=0 ;; esac
+done < <(/usr/bin/env)
+if [ "$__clean" != 1 ]; then
+  __args=("$@"); [ "${1:-}" = "--t3-env-clean" ] && __args=("${@:2}")
+  exec /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin /bin/bash -p "$0" --t3-env-clean "${__args[@]}"
+fi
+shift
+unset __clean __kv __args
+umask 077
+exec 0</dev/null
+# --- BEGIN SITE CONSTANTS ---
+ROOT=""
+EXPECT_UID=0
+GUARD=/opt/t3/sbin/t3-guard
+SYSTEMD_RUN=/usr/bin/systemd-run
+SYSTEMCTL=/usr/bin/systemctl
+JOURNALCTL=/usr/bin/journalctl
+SS=/usr/bin/ss
+ID=/usr/bin/id
+PROOF_DIR=/var/log/t3pilot
+APPLIES_WAIT=30
+# --- END SITE CONSTANTS ---
+# V23 (fix pass 3): never run in the caller's working directory. "$ROOT/" is "/" on the image.
+cd -- "$ROOT/" 2>/dev/null || { echo "t3-launch: cannot cd to /" >&2; exit 13; }
+
+UNIT=t3pilot-server
+PORT=3773
+HOST=127.0.0.1
+[ "$("$ID" -u)" = "$EXPECT_UID" ] || { echo "t3-launch: must run as root" >&2; exit 10; }
+
+# Pre-start guard (P2): any refusal stops here with the guard's own code.
+pre=$("$GUARD") || exit $?
+
+# L5: manager environment must equal the build-time record exactly.
+expected="$ROOT/opt/t3/etc/manager-env.expected"
+/usr/bin/grep -q 'PENDING-BUILD' -- "$expected" && { echo "t3-launch: manager env record pending" >&2; exit 51; }
+if ! /usr/bin/diff -q <("$SYSTEMCTL" show-environment) "$expected" >/dev/null; then
+  echo "t3-launch: manager environment differs from build record" >&2; exit 50
+fi
+"$SYSTEMCTL" is-active --quiet "$UNIT" && { echo "t3-launch: $UNIT already active" >&2; exit 52; }
+
+# N4 / A8: exact argv. Explicit loopback host and explicit port from T3 source DEFAULT_PORT (bc0f04da).
+# L4: all eleven sandbox properties are set (exception register A11: none). L3: only --setenv
+# with literal values; no --pty, no --pipe, no --shell, no -E passthrough, stdin is /dev/null.
+ARGV=(
+  "$SYSTEMD_RUN"
+  --unit=t3pilot-server
+  "--description=HHOP T3 pilot server (Option D)"
+  --uid=t3pilot
+  --gid=t3pilot
+  --service-type=exec
+  --collect
+  --no-ask-password
+  --quiet
+  --working-directory=/home/t3pilot/work
+  --property=NoNewPrivileges=yes
+  --property=TasksMax=256
+  --property=MemoryMax=4G
+  --property=PrivateTmp=yes
+  --property=UMask=0077
+  --property=ProtectSystem=strict
+  --property=ProtectHome=tmpfs
+  "--property=BindPaths=/home/t3pilot/work /home/t3pilot/.t3 /home/t3pilot/.codex"
+  "--property=ReadWritePaths=/home/t3pilot/work /home/t3pilot/.t3 /home/t3pilot/.codex"
+  --property=PrivateDevices=yes
+  --property=ProtectKernelTunables=yes
+  --property=ProtectControlGroups=yes
+  "--property=RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6"
+  --property=IPAddressDeny=any
+  --property=IPAddressAllow=localhost
+  --property=ProtectKernelModules=yes
+  --property=ProtectKernelLogs=yes
+  --property=ProtectClock=yes
+  --property=ProtectHostname=yes
+  --property=LockPersonality=yes
+  --property=RestrictRealtime=yes
+  --property=RestrictSUIDSGID=yes
+  --property=CapabilityBoundingSet=
+  --property=AmbientCapabilities=
+  --property=StandardInput=null
+  --property=StandardOutput=journal
+  --property=StandardError=journal
+  --setenv=HOME=/home/t3pilot
+  --setenv=PATH=/opt/codex/0.174.0/bin:/usr/bin:/bin
+  --setenv=LANG=C.UTF-8
+  --setenv=CODEX_HOME=/home/t3pilot/.codex
+  --setenv=T3CODE_TELEMETRY_ENABLED=false
+  --setenv=DO_NOT_TRACK=1
+  --setenv=T3CODE_OTEL_SDK_DISABLED=true
+  --setenv=OTEL_SDK_DISABLED=true
+  --setenv=T3CODE_LAN=false
+  --setenv=T3CODE_NO_BROWSER=true
+  --setenv=HTTPS_PROXY=http://127.0.0.1:3128
+  --setenv=HTTP_PROXY=http://127.0.0.1:3128
+  --setenv=NO_PROXY=127.0.0.1,localhost
+  --
+  /opt/t3/0.1.13/bin/t3 serve --mode web --host 127.0.0.1 --port 3773
+  --base-dir /home/t3pilot/.t3 --no-browser /home/t3pilot/work
+)
+
+# D10 + N3: the traps are installed BEFORE systemd-run, so a signal that arrives while systemd-run is
+# creating the unit (or right after it returns) still stops the unit. Any exit before the start proof
+# is written stops it (stopping a unit that was never created is harmless). SIGKILL cannot be trapped
+# by any process (residual D10, MAPPING.md).
+proof_written=0
+on_exit() {
+  local rc=$?
+  trap - EXIT
+  if [ "$proof_written" != 1 ]; then
+    "$SYSTEMCTL" stop "$UNIT" >/dev/null 2>&1
+    echo "t3-launch: exited ($rc) before the start proof; stopped $UNIT" >&2
+  fi
+  exit "$rc"
+}
+trap on_exit EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 131' QUIT
+trap 'exit 143' TERM
+
+since=$(/usr/bin/date +%s)
+"${ARGV[@]}" </dev/null || { echo "t3-launch: systemd-run failed" >&2; exit 53; }
+
+stop_and() { "$SYSTEMCTL" stop "$UNIT" >/dev/null 2>&1; echo "t3-launch: $2" >&2; exit "$1"; }
+
+# P4: the server's own "Managed policy applies." line must appear for THIS start.
+seen=0
+for _ in $(/usr/bin/seq 1 "$APPLIES_WAIT"); do
+  if "$JOURNALCTL" -u "$UNIT" --since "@$since" -o cat --no-pager 2>/dev/null | /usr/bin/grep -qF 'Managed policy applies.'; then seen=1; break; fi
+  /usr/bin/sleep 1
+done
+[ "$seen" = 1 ] || stop_and 60 "no 'Managed policy applies.' line for this start"
+
+# P4: post-start re-hash (policy is on a read-only image path; this proves it was not swapped).
+post=$("$GUARD") || stop_and 61 "post-start guard refused"
+[ "$post" = "$pre" ] || stop_and 61 "post-start guard result differs from pre-start"
+
+# N4 / D7: every listening socket owned by the pilot uid must be exactly 127.0.0.1:3773 (TCP), and
+# the pilot uid must own NO UDP socket. Checked twice: once here and again immediately before the
+# start proof is written (a socket opened in between is caught by the second check).
+puid=$("$ID" -u t3pilot)
+check_listeners() {
+  local tcp udp
+  tcp=$("$SS" -Hltne 2>/dev/null) || stop_and 62 "ss TCP query failed"
+  udp=$("$SS" -Hlune 2>/dev/null) || stop_and 62 "ss UDP query failed"
+  tcp=$(printf '%s\n' "$tcp" | /usr/bin/grep -E "uid:$puid( |$)" | /usr/bin/awk '{print $4}')
+  udp=$(printf '%s\n' "$udp" | /usr/bin/grep -E "uid:$puid( |$)" | /usr/bin/awk '{print $4}')
+  [ -n "$tcp" ] || stop_and 62 "no pilot TCP listener"
+  [ -z "$udp" ] || stop_and 62 "pilot owns a UDP socket"
+  local l
+  while read -r l; do
+    [ -z "$l" ] && continue
+    [ "$l" = "$HOST:$PORT" ] || stop_and 62 "pilot listener $l is not $HOST:$PORT"
+  done <<< "$tcp"
+}
+check_listeners
+
+# Start proof record (OTX-05 shape). Statuses and hashes only; never a token or session value.
+check_listeners   # D7 re-check
+/usr/bin/mkdir -p -m 0700 "$ROOT$PROOF_DIR"
+cat > "$ROOT$PROOF_DIR/start-proof-$since.json" <<JSON
+{"record":"t3-start-proof","start_epoch":$since,"guard_pre":"$pre","guard_post":"$post","applies_line_seen":true,"listeners":["$HOST:$PORT"],"manager_env_diff":"empty"}
+JSON
+proof_written=1
+echo "t3-launch: started $UNIT on $HOST:$PORT"
+exit 0

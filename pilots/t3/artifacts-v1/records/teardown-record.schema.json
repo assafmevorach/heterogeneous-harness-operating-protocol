@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HHOP T3 pilot teardown record (packet S4/S6/S7, M-0247 R1-R5, CL2, G1-G4; K-0142 B6)",
+  "description": "Validated by tests/run_offline_tests.py OTX-04, which also enforces the ordering and cross-field rules listed in x-rules.",
+  "type": "object",
+  "required": ["record","pilot_id","s4_t3_revocation","r1_codex_signout","r2_provider_revoke_all","r3_refused_call","cl2_profile_deleted","c4_operator_key","snapshot_inventory","deletion_attestations","logs","destroy","credential_invalidation","open_items"],
+  "x-rules": [
+    "timestamps strictly increase: s4 < r1 < r2 < r3 < cl2 < snapshot_inventory.taken_at < destroy",
+    "s4: stopped_before_revoke true; pairings/sessions/connect_devices remaining all 0",
+    "r3.refused must be true",
+    "every snapshot_inventory item (and the disk) has a deletion attestation or is listed in open_items",
+    "logs.proxy and logs.resolver: retained true and token_sweep 'clean' (G2: content control, not deletion)",
+    "credential_invalidation.method must never be 'destroy' or mention destruction (G3)",
+    "destroy.post_destroy_probe must be 'unreachable'; destroy alone is never cited as disk/snapshot/log deletion"
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "record": "ED-T3-0001 upstream pins",
+  "read_at": "2026-12-07 (PT), from public GitHub source/API; no release binary downloaded",
+  "t3": {
+    "repo": "pingdotgg/t3code",
+    "tag": "v0.1.13",
+    "tag_type": "lightweight",
+    "commit": "bc0f04da94f64b5e487c598761a43b4cf06b2ac9",
+    "release_id": 459827811,
+    "published_at": "2026-11-26T19:32:24Z",
+    "prerelease": false,
+    "asset": "t3-0.1.13-linux-x64.tar.gz",
+    "asset_size": 185312913,
+    "asset_sha256_reported_by_github_api": "64e0f8446d3f618b157d4e5a0a6808ab3c8bf1a1b3e44eab3100e554be05e5d7",
+    "sha256sums_asset_sha256_reported_by_github_api": "79b81212bfe6c19e1997220e58f5c6216807e823d43bf49cf8824c0768ea9df6",
+    "upstream_signature": "NONE FOUND among the release assets listed by the API (no .sigstore/.sig/attestation asset seen); OPEN",
+    "status": "REPORTED, NOT INDEPENDENTLY VERIFIED (no download)",
+    "source_values_read": {
+      "DEFAULT_PORT": {"file": "apps/server/src/config.ts", "line": 30, "value": 3773, "file_sha256": "a0d9b111d3763c578d7ca79f470eab2721fa4f2925a1c0d731cc52fab6202ea6"},
+      "host_port_resolution": {"file": "apps/server/src/cli/config.ts", "lines": "38-46, 139-141, 420-458", "file_sha256": "6e9b39b33ec86a9b0c8fb3050c7201003ee177bef9caf4d443932bdfe6b96bcc", "note": "--host/--port flags; T3CODE_HOST/T3CODE_PORT; no host + web mode may bind 0.0.0.0; no port + non-desktop picks an automatic port"},
+      "serve_command": {"file": "apps/server/src/cli/server.ts", "note": "Command.make(\"serve\", sharedServerCommandFlags minus autoBootstrapProjectFromCwd)"},
+      "policy_schema": {"file": "packages/contracts/src/managedPolicy.ts", "file_sha256": "8a1185697f43427ef015541db094df454db10bc82a7a339cc3db9d08a63d9600", "note": "limits: maxRuntimeMode, clients, connect, webhookTasks, telemetry, browserCookieImport, previewTunnel, worktreeLayoutCommands, providers, updates; excess keys rejected"},
+      "settings_keys": {"file": "packages/contracts/src/settings.ts", "file_sha256": "069a6b308b844029cfa51a10064cb4d10f38c5b1c4b8e6005d318ccdf708bdac", "note": "agentFeedback.mode, requireConnectDeviceApproval (default false), enableAgentBrowserAccess (default true), enablePreviewTunnel (default true), enableProviderUpdateChecks"},
+      "applies_line": {"file": "apps/server/src/policy/ManagedPolicy.ts", "line": 203, "file_sha256": "81c655c57f07da1c13cfd31f85af6b9183182e037dd29efde50280ebb90f82e1"},
+      "auth_cli": {"file": "apps/server/src/cli/auth.ts", "file_sha256": "c3998e2c490a2ca72ad3932b1630008defa7bcf44cf9e1acfe2cf86c6556b68b", "note": "auth pairing|session|connect-device list/revoke, --json, --base-dir"},
+      "linux_policy_path": {"file": "docs/user/managed-policy.md", "value": "/etc/t3code/policy.json", "file_sha256": "2816635968654226949c46a8b1b3260f231803ffaaa47b3bdbcf00a8bc65598c"}
+    }
+  },
+  "codex": {
+    "repo": "openai/codex",
+    "version": "0.174.0",
+    "tag": "rust-v0.174.0",
+    "tag_object": "1aa9d8b4d3737552402b954ea6cd8a83e8307605",
+    "tag_git_signature": "unsigned (GitHub verification.reason = unsigned); trust anchor is the Sigstore bundle, not the tag",
+    "commit": "2d42293d1d32079068f1e4ed8aa70fdbf146ec01",
+    "release_id": 468588976,
+    "published_at": "2026-12-04T02:05:06Z",
+    "prerelease": false,
+    "draft": false,
+    "named_signed_package": "codex-package-x86_64-unknown-linux-musl.tar.gz",
+    "package_size": 187892105,
+    "package_sha256_reported_by_github_api": "c354d08714521549f1b7f68de00c1eceab1672ef621f421e803ba056a7a51013",
+    "sigstore_bundle": "codex-package-x86_64-unknown-linux-musl.tar.gz.sigstore",
+    "sigstore_bundle_sha256_reported_by_github_api": "0c594d4c65adabc01ddd1c6e6f551298ad072fa6d5e81de7de7beff5313ecf64",
+    "cosign_certificate_identity": "https://github.com/openai/codex/.github/workflows/rust-release.yml@refs/tags/rust-v0.174.0",
+    "cosign_oidc_issuer": "https://token.actions.githubusercontent.com",
+    "unsigned_fallback": "FORBIDDEN. No unsigned artifact may be substituted; signature failure is a build stop (OTX-08).",
+    "matches_m0247": "package digest equals M-0247 section 0 value c354d087...a51013",
+    "status": "REPORTED, NOT INDEPENDENTLY VERIFIED (no download, no cosign run). Fulcio SAN exact form UNVERIFIED until first cosign run by a non-builder.",
+    "source_values_read": {
+      "analytics_key": "[analytics] enabled (codex-rs/config/src/types.rs:265-268; config_toml.rs:559), file sha256 900345d4...03176d / 9c2560d2...cebded",
+      "otel_none": "OtelExporterKind::None (types.rs:642)",
+      "auth_store": "cli_auth_credentials_store (config_toml.rs:304); file mode stores $CODEX_HOME/auth.json (codex-rs/login/src/auth/storage.rs:51,168)",
+      "system_config_path": "/etc/codex/config.toml (codex-rs/config/src/loader/mod.rs:95, file sha256 b97eada6...61b7daf)"
+    }
+  },
+  "image": {
+    "status": "OPEN. Base image, route and upstream resolver are owner route decisions (packet v3.0 D5). Requirement: official distro cloud image verified by a non-builder against the distro's signed checksums."
+  },
+  "cosign_tool": {
+    "status": "OPEN. The cosign binary used at build needs its own pinned provenance (distro package with signed repo metadata, or sigstore release verified by a non-builder)."
+  }
+}

@@ -1,0 +1,17 @@
+# Evidence for bundle HASHES.sha256 sha256 7350a96320deb22106616913f9b33fd94ec4a184bbce54a239dfb3825266a4ad (upstream excerpt; content unchanged below)
+# Excerpt 4: codex-rs/config/src/loader/layer_io.rs L65-L73
+# Commit: 2d42293d1d32079068f1e4ed8aa70fdbf146ec01 (tag rust-v0.174.0)
+# Permalink: https://github.com/openai/codex/blob/2d42293d1d32079068f1e4ed8aa70fdbf146ec01/codex-rs/config/src/loader/layer_io.rs#L65-L73
+# Raw: https://raw.githubusercontent.com/openai/codex/2d42293d1d32079068f1e4ed8aa70fdbf146ec01/codex-rs/config/src/loader/layer_io.rs
+# Note: On non-Windows the default managed config is never ignored; path = override or managed_config_default_path().
+# Convenience copy only; verify against the permalink.
+
+65:     #[cfg(windows)]
+66:     let ignore_default_managed_config = managed_config_path.is_none();
+67:     #[cfg(not(windows))]
+68:     let ignore_default_managed_config = false;
+69: 
+70:     let managed_config_path = match managed_config_path {
+71:         Some(path) => AbsolutePathBuf::from_absolute_path(path)?,
+72:         None => AbsolutePathBuf::from_absolute_path(managed_config_default_path(codex_home))?,
+73:     };

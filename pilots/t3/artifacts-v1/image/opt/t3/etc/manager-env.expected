@@ -1,0 +1,2 @@
+PENDING-BUILD: exact output of `systemctl show-environment` inside D, recorded at image build (A10, packet L5).
+The launcher refuses to start (exit 51) while this marker is present, and refuses on any diff (exit 50).

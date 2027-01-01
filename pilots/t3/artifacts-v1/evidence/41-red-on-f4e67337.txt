@@ -1,0 +1,133 @@
+# evidence/41: the fix-pass-2 harness run GREEN-ONLY (real artifacts only, no variants) on the f4e67337 bytes
+# Old bytes: artifacts-v1.pre-fixpass2-snapshot (HASHES.sha256 sha256 f4e67337d67fa5a267b8a49cfaee2f11831fdf56a4a7cc4fe8d02a6e0c4c5db6),
+# with tests/ replaced by the final tests/ of bundle HASHES.sha256 sha256 7350a96320deb22106616913f9b33fd94ec4a184bbce54a239dfb3825266a4ad.
+# Command: python3 tests/run_offline_tests.py --upstream ../upstream --green-only
+# FAIL here means the test's new or extended cases are RED on f4e67337 and (see offline-run.txt) GREEN on the fix.
+# OTX-12/OTX-28 fail on both runs only because tests/ was swapped in (hash/mode coverage of tests/).
+#
+# Run A: fixture as shipped (libnftables-json shape: oif/iif, ct state "in", counters with values).
+#   The f4e67337 guard refuses 42 in EVERY staged run. That is the N1 red: its pin did not match
+#   nftables.conf syntax and counters. It masks the per-item cases, so run B follows.
+# Run B: the same, with the f4e67337 nft fixture swapped back into the harness (only STUB_NFT changed),
+#   so the old guard starts. This shows which other new cases are red on the old bytes.
+#
+# Tests GREEN in run B have artifacts that were already right at f4e67337. Their gap was in the tests (QA
+# H1 or survivors), and each one's red proof is its named broken variant in offline-run.txt. Several of
+# those variants are byte-for-byte the f4e67337 form: OTX-14 D2, OTX-18 U13, OTX-19 U16, OTX-20/26
+# resolver/squid pins, OTX-24 UL02/05/07, and OTX-13 UR04/05/07 (the hung-list NEW-1 case IS red in run B).
+#
+# ======================================================================== RUN A
+ED-T3-0001 offline harness | bundle artifacts-v1 | run on HASHES.sha256 sha256 f4e67337d67fa5a267b8a49cfaee2f11831fdf56a4a7cc4fe8d02a6e0c4c5db6 | H_prod 3b693965dcfa82fe66a6668f147706fde69326bfeb962757e00664163867a6b7 | H_test bbe71dea9ad19f907fc29877aea02b471df6623cf5f351bfc6c01088adf49260
+Staged scripts differ from real artifacts only inside the SITE CONSTANTS block (asserted per staging).
+
+TEST    LABEL PHASE RESULT DETAIL
+OT-01   harness GREEN FAIL!! [real artifact] Guard refuses absent policy, both modes (A1 vs A3/A4) :: control prod tree: got 42 want 0; control test tree: got 42 want 0
+OT-02   harness GREEN FAIL!! [real artifact] Guard refuses symlinked policy, both modes :: control prod tree: got 42 want 0; control test tree: got 42 want 0
+OT-03   harness GREEN FAIL!! [real artifact] Guard refuses wrong hash and cross-mode hash :: control prod tree: got 42 want 0; control test tree: got 42 want 0
+OT-04   harness GREEN FAIL!! [real artifact] Launcher argv exact, token by token, vs T3 source (A2, A8) :: launcher exit: got 42 want 0; server argv token-by-token: got [] want ['/opt/t3/0.1.13/bin/t3', 'serve', '--mode', 'web', '--host', '127.0.0.1', '--port', '3773', '--base-dir', '/home/t3pilot/.t3', '--no-browser', '/home/t3pilot/work']; full systemd-run argv == golden: got [] want ['--unit=t3pilot-server', '--description=HHOP T3 pilot server (Option D)', '--uid=t3pilot', '--gid=t3pilot', '--service-type=exec', '--collect', '--no-ask-password', '--quiet', '--working-directory=/home/t3pilot/work', '--property=NoNewPrivileges=yes', '--property=TasksMax=256', '--property=MemoryMax=4G', '--property=PrivateTmp=yes', '--property=UMask=0077', '--property=ProtectSystem=strict', '--property=ProtectHome=tmpfs', '--property=BindPaths=/home/t3pilot/work /home/t3pilot/.t3 /home/t3pilot/.codex', '--property=ReadWritePaths=/home/t3pilot/work /home/t3pilot/.t3 /home/t3pilot/.codex', '--property=PrivateDevices=yes', '--property=ProtectKernelTunables=yes', '--property=ProtectControlGroups=yes', '--property=RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6', '--property=IPAddressDeny=any', '--property=IPAddressAllow=localhost', '--property=ProtectKernelModules=yes', '--property=ProtectKernelLogs=yes', '--property=ProtectClock=yes', '--property=ProtectHostname=yes', '--property=LockPersonality=yes', '--property=RestrictRealtime=yes', '--property=RestrictSUIDSGID=yes', '--property=CapabilityBoundingSet=', '--property=AmbientCapabilities=', '--property=StandardInput=null', '--property=StandardOutput=journal', '--property=StandardError=journal', '--setenv=HOME=/home/t3pilot', '--setenv=PATH=/opt/codex/0.174.0/bin:/usr/bin:/bin', '--setenv=LANG=C.UTF-8', '--setenv=CODEX_HOME=/home/t3pilot/.codex', '--setenv=T3CODE_TELEMETRY_ENABLED=false', '--setenv=DO_NOT_TRACK=1', '--setenv=T3CODE_OTEL_SDK_DISABLED=true', '--setenv=OTEL_SDK_DISABLED=true', '--setenv=T3CODE_LAN=false', '--setenv=T3CODE_NO_BROWSER=true', '--setenv=HTTPS_PROXY=http://127.0.0.1:3128', '--setenv=HTTP_PROXY=http://127.0.0.1:3128', '--setenv=NO_PROXY=127.0.0.1,localhost', '--', '/opt/t3/0.1.13/bin/t3', 'serve', '--mode', 'web', '--host', '127.0.0.1', '--port', '3773', '--base-dir', '/home/t3pilot/.t3', '--no-browser', '/home/t3pilot/work']
+OT-05   harness GREEN FAIL!! [real artifact] Launcher env/fd/tty hygiene (A2) :: StandardInput=null: got False want True
+OT-06   harness GREEN PASS [real artifact] Sandbox property completeness vs L4 and A11
+OT-07   harness GREEN FAIL!! [real artifact] Boundary config is guard-checked (A6 vs A1) :: control prod tree: got 42 want 0; control test tree: got 42 want 0
+OT-08   harness GREEN PASS [real artifact] Allowlist minimality (A6)
+OT-09   harness GREEN PASS [real artifact] Locked settings + analytics off (A7)
+OT-10   harness GREEN FAIL!! [real artifact] Manifest integrity (A5, A9) :: staged tree matches: got 42 want 0
+OT-11   harness GREEN PASS [real artifact] Policy content denies more than it grants (A3, A4)
+OT-12   harness GREEN FAIL!! [real artifact] Manager environment record + launcher diff (A10, A2) :: identical env starts: got 42 want 0; manager env diff refuses: got 42 want 50; pending record refuses: got 42 want 51
+OT-13   harness GREEN PASS [real artifact] Credential-content sweep of the bundle
+OTX-01  harness GREEN FAIL!! [real artifact] Guard: directory, FIFO, unsafe dir, manifest symlink/non-regular/writable :: control prod tree: got 42 want 0; control test tree: got 42 want 0
+OTX-02  harness GREEN PASS [real artifact] ACL / world-read sweep (M1)
+OTX-03  loop    GREEN PASS [real artifact] Revoke: stop first, zero remain, fallback, abort on stop failure (B6, V2)
+OTX-04  graph   GREEN PASS [real artifact] Teardown proof shape: snapshots, logs, provider revoke, no destroy-as-credential-control
+OTX-05  graph   GREEN FAIL!! [real artifact] Start (log) proof shape from a staged launch :: proof written: got False want True
+OTX-06  harness GREEN PASS [real artifact] Egress fail-closed asserted in config (CONNECT/SNI, DNS bypass, analytics)
+OTX-07  harness GREEN FAIL!! [real artifact] Preview tunnel and T3 Connect locked off :: T3CODE_LAN=false: got False want True
+OTX-08  harness GREEN PASS [real artifact] Codex pin: named signed package, cosign first, no unsigned fallback
+OTX-09  harness GREEN FAIL!! [real artifact] A8 port from pinned T3 source; loopback everywhere :: argv --host 127.0.0.1 --port 3773: got False want True
+OTX-10  harness GREEN PASS [real artifact] Browser profile cleanup: C3 provider cookies AND C6 T3 session material
+OTX-11  graph   GREEN PASS [real artifact] Credential matrix: C6 separate from C3, C4 outside D, each with revoke+cleanup+test
+OTX-12  harness GREEN FAIL!! [real artifact] Bundle hash manifest covers and matches every file :: uncovered files: got ['tests/mutant_sweep.py'] want []; hash mismatches: got ['tests/extra_tests.py', 'tests/run_offline_tests.py'] want []
+OTX-13  loop    GREEN FAIL!! [real artifact] D1 revoke: failed list -> non-zero + fallback :: NEW-1 hung pairing list -> bounded, fallback: exit: got 124 want 81; NEW-1 hung pairing list -> bounded, fallback: fallback quarantine ran: got False want True
+OTX-14  loop    GREEN PASS [real artifact] D2 revoke: verify by entry count, unknown JSON shape fails closed
+OTX-15  harness GREEN FAIL!! [real artifact] D3/G8 guard parses LOADED nft JSON ruleset; hidden accepts refused (42) :: exception AssertionError: 
+OTX-16  graph   GREEN FAIL!! [real artifact] D4 Codex user/project config analytics/feedback/otel -> guard 43; managed layer pinned :: user config without those keys: got 42 want 0
+OTX-17  harness GREEN PASS [real artifact] D5 ACL sweep fails closed when getfacl missing/fails (71)
+OTX-18  harness GREEN FAIL!! [real artifact] D6 launcher env -i re-exec not skippable by env var; absolute tools :: preset T3_LAUNCH_CLEAN + manager env differs: exit 50: got 42 want 50; normal start: exit 0: got 42 want 0
+OTX-19  harness GREEN FAIL!! [real artifact] D7 listener check covers UDP and re-checks before proof :: pilot UDP socket 0.0.0.0:5353: launcher 62: got 42 want 62; extra TCP listener only at re-check: launcher 62: got 42 want 62; TCP 127.0.0.1:3773 only: launcher 0: got 42 want 0
+OTX-20  harness GREEN PASS [real artifact] D8 DoT #authname; loopback port 53 proxy-only
+OTX-21  loop    GREEN PASS [real artifact] D9 revoke fallback refuses symlinks under T3 base dir (83)
+OTX-22  loop    GREEN FAIL!! [real artifact] D10 launcher trap stops unit if killed before proof :: SIGTERM: unit stopped: got False want True; normal start: exit 0, unit left running: got (42, False) want (0, False)
+OTX-23  harness GREEN FAIL!! [real artifact] D11/G1-G11 guard negatives: policy mode, dir symlink/mode/owner, manifest/image-mode symlink, entry mode, PENDING-BUILD :: F-M3 setuid entry with matching manifest mode 4555: 35: got 42 want 35
+OTX-24  loop    GREEN FAIL!! [real artifact] L7/L8/L9 launcher post-start negatives: 62 listener, 60 applies line, 61 post-start guard :: L7 listener 0.0.0.0:3773: launcher 62: got 42 want 62; L7 listener [::]:3773: launcher 62: got 42 want 62; no listener: launcher 62: got 42 want 62; L8 no 'Managed policy applies.' line: launcher 60: got 42 want 60; L8: unit stopped: got False want True; L9 production->test image swapped after start, post guard still OK: launcher 61 (pre/post compare): got 42 want 61; L9: unit stopped: got False want True
+OTX-25  harness GREEN FAIL!! [real artifact] QA-1 boundary/image directory mode+owner, unlisted boundary files :: F-QA1b/NEW-4 /etc/t3boundary/sub/squid.conf: 45: got 42 want 45; NEW-4 empty 0777 subdir in /etc/t3boundary: 45: got 42 want 45; NEW-4 /opt/codex/0.174.0/bin 0777: 44: got 42 want 44; NEW-4 /opt/t3/0.1.13/bin 0777: 44: got 42 want 44; NEW-4 /etc/ssh/sshd_config.d 0777: 44: got 42 want 44; NEW-4 /opt/codex/0.174.0 0777: 44: got 42 want 44; NEW-4 /opt/t3/0.1.13 0777: 44: got 42 want 44; symlinked /opt/t3/0.1.13/bin: 44: got 42 want 44; NEW-4 c7-peek.pem symlink: 45: got 42 want 45; c7-peek.pem group/other readable: 45: got 42 want 45; control: c7-peek.pem regular 0600: 0: got 42 want 0
+OTX-26  harness GREEN PASS [real artifact] BC-5 egress semantics: nft/squid/unbound/allow/deny exact, comments stripped (E1-E21, V6)
+OTX-27  harness GREEN PASS [real artifact] D12 build definition refuses while steps 4-8 unimplemented (90)
+OTX-28  harness GREEN FAIL!! [real artifact] MODES.tsv pins bundle file modes :: MODES.tsv covers every bundle file: got ['tests/mutant_sweep.py'] want []; MODES.tsv == mode policy (scripts 0755, everything else 0644): got ['tests/mutant_sweep.py None!=0644'] want []
+OTX-29  harness GREEN FAIL!! [real artifact] QA-2 missing artifact makes the test FAIL, not crash :: missing /opt/t3/sbin/t3-launch: no test crashes: got ['d3:AssertionError'] want []; missing /etc/t3boundary/squid.conf: no test crashes: got ['d3:AssertionError'] want []; missing /etc/t3boundary/unbound.conf: no test crashes: got ['d3:AssertionError'] want []; missing /etc/t3boundary/allowlist.txt: no test crashes: got ['d3:AssertionError'] want []; missing /etc/t3boundary/deny-analytics.txt: no test crashes: got ['d3:AssertionError'] want []
+OTX-30  harness GREEN FAIL!! [real artifact] NEW-7 guard ignores the caller environment (PYTHONPATH, PATH, BASH_ENV) :: NEW-7 accept-all ruleset, PYTHONPATH shadows json: still 42: got 0 want 42; dirty caller PATH with fake cut: altered policy still refused 25: got 42 want 25; BASH_ENV not executed by the guard: got True want False
+
+SUMMARY: 18/43 tests went RED on every broken variant and GREEN on the real artifact.
+Broken variants exercised: 160
+GREEN-ONLY: 18/43 passed on these artifact bytes.
+
+real	1m32.931s
+user	0m34.777s
+sys	0m10.509s
+rc=1
+
+# ======================================================================== RUN B (f4e67337 nft fixture)
+ED-T3-0001 offline harness | bundle artifacts-v1 | run on HASHES.sha256 sha256 f4e67337d67fa5a267b8a49cfaee2f11831fdf56a4a7cc4fe8d02a6e0c4c5db6 | H_prod 3b693965dcfa82fe66a6668f147706fde69326bfeb962757e00664163867a6b7 | H_test bbe71dea9ad19f907fc29877aea02b471df6623cf5f351bfc6c01088adf49260
+Staged scripts differ from real artifacts only inside the SITE CONSTANTS block (asserted per staging).
+
+TEST    LABEL PHASE RESULT DETAIL
+OT-01   harness GREEN PASS [real artifact] Guard refuses absent policy, both modes (A1 vs A3/A4)
+OT-02   harness GREEN PASS [real artifact] Guard refuses symlinked policy, both modes
+OT-03   harness GREEN PASS [real artifact] Guard refuses wrong hash and cross-mode hash
+OT-04   harness GREEN PASS [real artifact] Launcher argv exact, token by token, vs T3 source (A2, A8)
+OT-05   harness GREEN PASS [real artifact] Launcher env/fd/tty hygiene (A2)
+OT-06   harness GREEN PASS [real artifact] Sandbox property completeness vs L4 and A11
+OT-07   harness GREEN PASS [real artifact] Boundary config is guard-checked (A6 vs A1)
+OT-08   harness GREEN PASS [real artifact] Allowlist minimality (A6)
+OT-09   harness GREEN PASS [real artifact] Locked settings + analytics off (A7)
+OT-10   harness GREEN PASS [real artifact] Manifest integrity (A5, A9)
+OT-11   harness GREEN PASS [real artifact] Policy content denies more than it grants (A3, A4)
+OT-12   harness GREEN PASS [real artifact] Manager environment record + launcher diff (A10, A2)
+OT-13   harness GREEN PASS [real artifact] Credential-content sweep of the bundle
+OTX-01  harness GREEN PASS [real artifact] Guard: directory, FIFO, unsafe dir, manifest symlink/non-regular/writable
+OTX-02  harness GREEN PASS [real artifact] ACL / world-read sweep (M1)
+OTX-03  loop    GREEN PASS [real artifact] Revoke: stop first, zero remain, fallback, abort on stop failure (B6, V2)
+OTX-04  graph   GREEN PASS [real artifact] Teardown proof shape: snapshots, logs, provider revoke, no destroy-as-credential-control
+OTX-05  graph   GREEN PASS [real artifact] Start (log) proof shape from a staged launch
+OTX-06  harness GREEN PASS [real artifact] Egress fail-closed asserted in config (CONNECT/SNI, DNS bypass, analytics)
+OTX-07  harness GREEN PASS [real artifact] Preview tunnel and T3 Connect locked off
+OTX-08  harness GREEN PASS [real artifact] Codex pin: named signed package, cosign first, no unsigned fallback
+OTX-09  harness GREEN PASS [real artifact] A8 port from pinned T3 source; loopback everywhere
+OTX-10  harness GREEN PASS [real artifact] Browser profile cleanup: C3 provider cookies AND C6 T3 session material
+OTX-11  graph   GREEN PASS [real artifact] Credential matrix: C6 separate from C3, C4 outside D, each with revoke+cleanup+test
+OTX-12  harness GREEN FAIL!! [real artifact] Bundle hash manifest covers and matches every file :: uncovered files: got ['tests/mutant_sweep.py'] want []; hash mismatches: got ['tests/extra_tests.py', 'tests/run_offline_tests.py'] want []
+OTX-13  loop    GREEN FAIL!! [real artifact] D1 revoke: failed list -> non-zero + fallback :: NEW-1 hung pairing list -> bounded, fallback: exit: got 124 want 81; NEW-1 hung pairing list -> bounded, fallback: fallback quarantine ran: got False want True
+OTX-14  loop    GREEN PASS [real artifact] D2 revoke: verify by entry count, unknown JSON shape fails closed
+OTX-15  harness GREEN FAIL!! [real artifact] D3/G8 guard parses LOADED nft JSON ruleset; hidden accepts refused (42) :: exception AssertionError: 
+OTX-16  graph   GREEN FAIL!! [real artifact] D4 Codex user/project config analytics/feedback/otel -> guard 43; managed layer pinned :: D4 quoted dotted key "analytics".enabled: got 0 want 43; D4 quoted table header [ 'otel' ]: got 0 want 43; D4 quoted table header ["analytics"]: got 0 want 43; D4 project config one level down: got 0 want 43; D4 project config three levels down: got 0 want 43; D4 nested profile key profiles.p.feedback: got 0 want 43; D4 unicode-escaped quoted key: got 0 want 43; D4 UTF-8 BOM before [analytics]: got 0 want 43; D4 other .toml in CODEX_HOME: got 0 want 43; D4 ancestor /home/.codex/config.toml: got 0 want 43; NEW-3 FIFO at ~/.codex/config.toml: 43, no hang: got 124 want 43; work-tree .codex is a symlink: 43: got 0 want 43; work-tree directory symlink to outside: 43: got 0 want 43; managed_config analytics enabled (re-pinned): 43: got 0 want 43; U10 managed_config absent AND dropped from manifest AND REQUIRED: 43: got 0 want 43; managed_config symlink (not in manifest/REQUIRED): 43: got 0 want 43
+OTX-17  harness GREEN PASS [real artifact] D5 ACL sweep fails closed when getfacl missing/fails (71)
+OTX-18  harness GREEN PASS [real artifact] D6 launcher env -i re-exec not skippable by env var; absolute tools
+OTX-19  harness GREEN PASS [real artifact] D7 listener check covers UDP and re-checks before proof
+OTX-20  harness GREEN PASS [real artifact] D8 DoT #authname; loopback port 53 proxy-only
+OTX-21  loop    GREEN PASS [real artifact] D9 revoke fallback refuses symlinks under T3 base dir (83)
+OTX-22  loop    GREEN FAIL!! [real artifact] D10 launcher trap stops unit if killed before proof :: N3 SIGTERM during systemd-run: unit stopped: got False want True
+OTX-23  harness GREEN FAIL!! [real artifact] D11/G1-G11 guard negatives: policy mode, dir symlink/mode/owner, manifest/image-mode symlink, entry mode, PENDING-BUILD :: F-M3 setuid entry with matching manifest mode 4555: 35: got 0 want 35
+OTX-24  loop    GREEN PASS [real artifact] L7/L8/L9 launcher post-start negatives: 62 listener, 60 applies line, 61 post-start guard
+OTX-25  harness GREEN FAIL!! [real artifact] QA-1 boundary/image directory mode+owner, unlisted boundary files :: F-QA1b/NEW-4 /etc/t3boundary/sub/squid.conf: 45: got 0 want 45; NEW-4 empty 0777 subdir in /etc/t3boundary: 45: got 0 want 45; NEW-4 /opt/codex/0.174.0/bin 0777: 44: got 0 want 44; NEW-4 /opt/t3/0.1.13/bin 0777: 44: got 0 want 44; NEW-4 /etc/ssh/sshd_config.d 0777: 44: got 0 want 44; NEW-4 /opt/codex/0.174.0 0777: 44: got 0 want 44; NEW-4 /opt/t3/0.1.13 0777: 44: got 0 want 44; symlinked /opt/t3/0.1.13/bin: 44: got 0 want 44; NEW-4 c7-peek.pem symlink: 45: got 0 want 45; c7-peek.pem group/other readable: 45: got 0 want 45
+OTX-26  harness GREEN PASS [real artifact] BC-5 egress semantics: nft/squid/unbound/allow/deny exact, comments stripped (E1-E21, V6)
+OTX-27  harness GREEN PASS [real artifact] D12 build definition refuses while steps 4-8 unimplemented (90)
+OTX-28  harness GREEN FAIL!! [real artifact] MODES.tsv pins bundle file modes :: MODES.tsv covers every bundle file: got ['tests/mutant_sweep.py'] want []; MODES.tsv == mode policy (scripts 0755, everything else 0644): got ['tests/mutant_sweep.py None!=0644'] want []
+OTX-29  harness GREEN FAIL!! [real artifact] QA-2 missing artifact makes the test FAIL, not crash :: missing /opt/t3/sbin/t3-launch: no test crashes: got ['d3:AssertionError'] want []; missing /etc/t3boundary/squid.conf: no test crashes: got ['d3:AssertionError'] want []; missing /etc/t3boundary/unbound.conf: no test crashes: got ['d3:AssertionError'] want []; missing /etc/t3boundary/allowlist.txt: no test crashes: got ['d3:AssertionError'] want []; missing /etc/t3boundary/deny-analytics.txt: no test crashes: got ['d3:AssertionError'] want []
+OTX-30  harness GREEN FAIL!! [real artifact] NEW-7 guard ignores the caller environment (PYTHONPATH, PATH, BASH_ENV) :: NEW-7 accept-all ruleset, PYTHONPATH shadows json: still 42: got 0 want 42; dirty caller PATH with fake cut: altered policy still refused 25: got 0 want 25; BASH_ENV not executed by the guard: got True want False
+
+SUMMARY: 33/43 tests went RED on every broken variant and GREEN on the real artifact.
+Broken variants exercised: 160
+GREEN-ONLY: 33/43 passed on these artifact bytes.
+
+real	2m7.940s
+user	0m36.446s
+sys	0m11.476s
+rc=1

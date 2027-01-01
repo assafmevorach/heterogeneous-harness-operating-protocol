@@ -1,0 +1,372 @@
+{
+ "bundle_hashes_sha256": "7350a96320deb22106616913f9b33fd94ec4a184bbce54a239dfb3825266a4ad",
+ "final_bundle_hashes_sha256": "7350a96320deb22106616913f9b33fd94ec4a184bbce54a239dfb3825266a4ad",
+ "results": [
+  {
+   "id": "UG01",
+   "area": "guard",
+   "desc": "policy owner check removed",
+   "status": "KILLED",
+   "killed_by": [
+    "OTX-23"
+   ],
+   "detail": [
+    [
+     "OTX-23",
+     "UG01 policy.json owned by another uid (stat stub): 23: got 35 want 23"
+    ]
+   ]
+  },
+  {
+   "id": "UG02",
+   "area": "guard",
+   "desc": "manifest owner check removed",
+   "status": "KILLED",
+   "killed_by": [
+    "OTX-23"
+   ],
+   "detail": [
+    [
+     "OTX-23",
+     "UG02 T3 manifest owned by another uid (stat stub): 30: got 0 want 30"
+    ]
+   ]
+  },
+  {
+   "id": "UG03",
+   "area": "guard",
+   "desc": "manifest 0444 check removed",
+   "status": "KILLED",
+   "killed_by": [
+    "OTX-23"
+   ],
+   "detail": [
+    [
+     "OTX-23",
+     "UG03 T3 manifest mode 0o644: 30: got 0 want 30; UG03 T3 manifest mode 0o400: 30: got 0 want 30"
+    ]
+   ]
+  },
+  {
+   "id": "UG04",
+   "area": "guard",
+   "desc": "manifest entry owner check removed",
+   "status": "KILLED",
+   "killed_by": [
+    "OTX-23"
+   ],
+   "detail": [
+    [
+     "OTX-23",
+     "UG04 manifest entry squid.conf owned by another uid (stat stub): 35: got 0 want 35"
+    ]
+   ]
+  },
+  {
+   "id": "UG05",
+   "area": "guard",
+   "desc": "manifest entry g/o-write check removed",
+   "status": "SURVIVED",
+   "killed_by": [],
+   "detail": []
+  },
+  {
+   "id": "UG09",
+   "area": "guard",
+   "desc": "image-mode owner check removed",
+   "status": "KILLED",
+   "killed_by": [
+    "OTX-23"
+   ],
+   "detail": [
+    [
+     "OTX-23",
+     "UG09 image-mode owned by another uid (stat stub): 11: got 35 want 11"
+    ]
+   ]
+  },
+  {
+   "id": "UG13",
+   "area": "guard",
+   "desc": "NFT invariant 'accept without a match' removed",
+   "status": "KILLED",
+   "killed_by": [
+    "OTX-15"
+   ],
+   "detail": [
+    [
+     "OTX-15",
+     "UG13 coordinated pin+fixture+conf bare accept before the final drop: refused (42/46): got False want True"
+    ]
+   ]
+  },
+  {
+   "id": "UG14",
+   "area": "guard",
+   "desc": "loaded chain family/table check removed",
+   "status": "KILLED",
+   "killed_by": [
+    "OTX-15"
+   ],
+   "detail": [
+    [
+     "OTX-15",
+     "UG14 loaded chains in family ip (table/rules inet): 42: got 0 want 42; UG14 loaded chains in another table: 42: got 0 want 42"
+    ]
+   ]
+  },
+  {
+   "id": "UG15",
+   "area": "guard",
+   "desc": "loaded rule family/table check removed",
+   "status": "KILLED",
+   "killed_by": [
+    "OTX-15"
+   ],
+   "detail": [
+    [
+     "OTX-15",
+     "UG15 loaded rules in another table (chains intact): 42: got 0 want 42; UG15 loaded rules in family ip: 42: got 0 want 42"
+    ]
+   ]
+  },
+  {
+   "id": "UG17",
+   "area": "guard",
+   "desc": "managed_config mode check removed",
+   "status": "KILLED",
+   "killed_by": [
+    "OTX-16"
+   ],
+   "detail": [
+    [
+     "OTX-16",
+     "UG17 managed_config 0644 (dropped from A9 and REQUIRED): 43: got 0 want 43"
+    ]
+   ]
+  },
+  {
+   "id": "UG18",
+   "area": "guard",
+   "desc": "managed_config owner check removed",
+   "status": "SURVIVED",
+   "killed_by": [],
+   "detail": []
+  },
+  {
+   "id": "UG20",
+   "area": "guard",
+   "desc": "TOML arrays not traversed for keys",
+   "status": "KILLED",
+   "killed_by": [
+    "OTX-16"
+   ],
+   "detail": [
+    [
+     "OTX-16",
+     "UG20 analytics inside an array of inline tables: 43: got 0 want 43; UG20 otel inside an array of tables: 43: got 0 want 43"
+    ]
+   ]
+  },
+  {
+   "id": "UG21",
+   "area": "guard",
+   "desc": "c7-peek.pem owner check removed",
+   "status": "KILLED",
+   "killed_by": [
+    "OTX-23",
+    "OTX-24"
+   ],
+   "detail": [
+    [
+     "OTX-23",
+     "UG21 c7-peek.pem owned by another uid (stat stub): 45: got 0 want 45"
+    ],
+    [
+     "OTX-24",
+     "L8 no 'Managed policy applies.' line: launcher 60: got 124 want 60; L8: unit stopped: got False want True"
+    ]
+   ]
+  },
+  {
+   "id": "UG22",
+   "area": "guard",
+   "desc": "directory owner check removed",
+   "status": "KILLED",
+   "killed_by": [
+    "OTX-22",
+    "OTX-23"
+   ],
+   "detail": [
+    [
+     "OTX-22",
+     "UL09 SIGHUP before proof: exit 129, no proof, unit stopped: got (124, [], False) want (129, [], True)"
+    ],
+    [
+     "OTX-23",
+     "UG22 /etc/t3boundary dir owned by another uid (stat stub): 44: got 0 want 44; UG22 /opt/codex/0.174.0/bin dir owned by another uid (stat stub): 44: got 0 want 44"
+    ]
+   ]
+  },
+  {
+   "id": "UG24",
+   "area": "guard",
+   "desc": "nft conf parser tolerates unknown top-level statements",
+   "status": "KILLED",
+   "killed_by": [
+    "OTX-15",
+    "OTX-22"
+   ],
+   "detail": [
+    [
+     "OTX-15",
+     "UG24 nftables.conf extra top-level include (re-pinned): 46: got 0 want 46"
+    ],
+    [
+     "OTX-22",
+     "N3 SIGTERM during systemd-run: unit stopped: got False want True"
+    ]
+   ]
+  },
+  {
+   "id": "UG25",
+   "area": "guard",
+   "desc": "nft conf: policy from conf not checked (invariants use pin policy)",
+   "status": "KILLED",
+   "killed_by": [
+    "OTX-15",
+    "OTX-22"
+   ],
+   "detail": [
+    [
+     "OTX-15",
+     "UG25 nftables.conf output policy accept (re-pinned): 46: got 0 want 46"
+    ],
+    [
+     "OTX-22",
+     "N3 SIGTERM during systemd-run: unit stopped: got False want True"
+    ]
+   ]
+  },
+  {
+   "id": "UL02",
+   "area": "launch",
+   "desc": "umask 077 removed",
+   "status": "KILLED",
+   "killed_by": [
+    "OTX-24"
+   ],
+   "detail": [
+    [
+     "OTX-24",
+     "UL02 proof file mode 0600 under caller umask 022 (launcher umask 077): got 0o644 want 0o600"
+    ]
+   ]
+  },
+  {
+   "id": "UL05",
+   "area": "launch",
+   "desc": "proof dir 0755",
+   "status": "KILLED",
+   "killed_by": [
+    "OTX-24"
+   ],
+   "detail": [
+    [
+     "OTX-24",
+     "UL05 proof dir mode 0700: got 0o755 want 0o700"
+    ]
+   ]
+  },
+  {
+   "id": "UL06",
+   "area": "launch",
+   "desc": "listener uid match is a prefix match",
+   "status": "KILLED",
+   "killed_by": [
+    "OTX-19"
+   ],
+   "detail": [
+    [
+     "OTX-19",
+     "UL06 other uid 42420 sockets are not the pilot's (exact uid match): launcher 0: got 62 want 0"
+    ]
+   ]
+  },
+  {
+   "id": "UL07",
+   "area": "launch",
+   "desc": "pre-start guard result ignored",
+   "status": "KILLED",
+   "killed_by": [
+    "OTX-24"
+   ],
+   "detail": [
+    [
+     "OTX-24",
+     "UL07 pre-start guard refuses (23): launcher exits 23: got 61 want 23; UL07 pre-start guard refuses: systemd-run never called: got True want False"
+    ]
+   ]
+  },
+  {
+   "id": "UL09",
+   "area": "launch",
+   "desc": "HUP trap removed",
+   "status": "KILLED",
+   "killed_by": [
+    "OTX-22"
+   ],
+   "detail": [
+    [
+     "OTX-22",
+     "UL09 SIGHUP before proof: exit 129, no proof, unit stopped: got (-1, [], True) want (129, [], True)"
+    ]
+   ]
+  },
+  {
+   "id": "UR04",
+   "area": "revoke",
+   "desc": "individual revoke failure ignored",
+   "status": "KILLED",
+   "killed_by": [
+    "OTX-13"
+   ],
+   "detail": [
+    [
+     "OTX-13",
+     "UR04 revoke call exits 1 (list then empty): exit 81 + fallback: got (0, False) want (81, True)"
+    ]
+   ]
+  },
+  {
+   "id": "UR05",
+   "area": "revoke",
+   "desc": "quarantine dir 0755",
+   "status": "KILLED",
+   "killed_by": [
+    "OTX-13"
+   ],
+   "detail": [
+    [
+     "OTX-13",
+     "UR05 quarantine dir mode 0700: got ['0o755'] want ['0o700']"
+    ]
+   ]
+  },
+  {
+   "id": "UR07",
+   "area": "revoke",
+   "desc": "fallback 'nothing moved' accepted",
+   "status": "KILLED",
+   "killed_by": [
+    "OTX-13"
+   ],
+   "detail": [
+    [
+     "OTX-13",
+     "UR07 revoke fails and fallback finds nothing to move: exit 82: got 81 want 82"
+    ]
+   ]
+  }
+ ]
+}

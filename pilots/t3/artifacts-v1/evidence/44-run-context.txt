@@ -1,0 +1,9 @@
+# evidence/44: run context for fix pass 2. Final bundle HASHES.sha256 sha256 7350a96320deb22106616913f9b33fd94ec4a184bbce54a239dfb3825266a4ad
+Box: Linux, offline. Python 3.13.5, jq-1.7, GNU bash, version 5.2.37(1)-release (x86_64-pc-linux-gnu), nproc 8. Runs as uid 1000 (not root): owner checks are exercised with a stat stub; real chown is not possible (residual C1).
+No installs, no downloads of binaries, no services or listeners, no auth, no pushes, no messages. Public source read: raw.githubusercontent.com/openai/codex at 2d42293d1d32079068f1e4ed8aa70fdbf146ec01 (the commit resolved with git ls-remote), and the libnftables-json(5) manpage at manpages.debian.org (the netfilter.org page was behind a bot check).
+Runs (box time, America/Los_Angeles, 2026-12-07):
+ - offline-run.txt: full suite on 7350a96320deb22106616913f9b33fd94ec4a184bbce54a239dfb3825266a4ad. 43/43 RED->GREEN, 160 broken variants, wall time 16m31s (in parallel with the two runs below for part of it).
+ - 41-red-on-f4e67337.txt: green-only on f4e67337 + final tests/. Run A 18/43 pass, run B (old fixture) 33/43 pass.
+ - 42-unseen-mutants.txt: sweep 1, 47 mutants on 9d285c8e... (28m25s, 4 parallel); sweep 2, 24 survivors on 7350a96320deb22106616913f9b33fd94ec4a184bbce54a239dfb3825266a4ad (14m43s).
+Harness timing: Stage.run default timeout raised from 10 to 30 s after a load-induced 124 in a targeted run. The FIFO and hung-list cases still prove that nothing hangs (the guard and revoke time-bound themselves).
+Starting digest for this pass: f4e67337d67fa5a267b8a49cfaee2f11831fdf56a4a7cc4fe8d02a6e0c4c5db6 (snapshot artifacts-v1.pre-fixpass2-snapshot, untouched).

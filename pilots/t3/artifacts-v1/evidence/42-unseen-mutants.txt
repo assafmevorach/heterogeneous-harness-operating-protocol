@@ -1,0 +1,107 @@
+# evidence/42: UNSEEN mutant sweep (tests/mutant_sweep.py). Each mutant: copy the bundle, edit the artifact
+# bytes, run tools/regen.sh (re-pin manifests/MODES/HASHES), then run every test GREEN-only. KILLED = at least one test fails.
+# Sweep 1 ran on HASHES.sha256 sha256 9d285c8ee86815e882ca9f5e5b11c73da8ce77414b55827c6e9587b088c95e29 (pre-survivor-fix bytes): 47 mutants, 23 killed, 24 SURVIVED.
+# Sweep 2 re-ran the 24 survivors on the final bundle, HASHES.sha256 sha256 7350a96320deb22106616913f9b33fd94ec4a184bbce54a239dfb3825266a4ad: 22 KILLED, 2 SURVIVED.
+# None of the 47 mutants was a named variant when sweep 1 ran. Afterwards, the 22 testable survivors got behaviour cases
+# (tests/extra_tests.py "unseen-sweep survivors") and named SW-* variants, so they are no longer unseen.
+#
+# Remaining survivors (argued):
+#  UG05 manifest-entry g/o-write check removed: EQUIVALENT. The next line requires the manifest mode to be 444 or 555
+#       and the file's mode (stat %a, including special bits) to equal it exactly, which already excludes any
+#       group/other write bit. This is a redundant layer, kept as defence in depth.
+#  UG18 managed_config.toml owner check inside the Python Codex check removed: NOT TESTABLE OFFLINE. Python os.stat
+#       gives the real uid, and the harness cannot chown (it is not root). The same file's owner is enforced by the
+#       bash manifest-entry check (35, tested with the stat stub in OTX-23 UG04), and the file is in REQUIRED.
+#       Residual C1 (root ownership is proved only on the real image).
+# Note on sweep 2: the "killed_by" lists include some extra OTX-22/OTX-24 timing failures (124 timeouts, the N3
+# SIGTERM race), seen while three suites ran in parallel on the box. Each of those mutants is also killed by
+# its intended test (OTX-15/23). The final suite run (offline-run.txt) is green on every timing test.
+#
+# ======================================================================== SWEEP 1
+# unseen mutant sweep on bundle HASHES.sha256 sha256 9d285c8ee86815e882ca9f5e5b11c73da8ce77414b55827c6e9587b088c95e29; 47 mutants
+UG01  guard   SURVIVED                                                               policy owner check removed
+UG02  guard   SURVIVED                                                               manifest owner check removed
+UG03  guard   SURVIVED                                                               manifest 0444 check removed
+UG04  guard   SURVIVED                                                               manifest entry owner check removed
+UG05  guard   SURVIVED                                                               manifest entry g/o-write check removed
+UG06  guard   KILLED    OT-07,OT-10                                                  manifest entry hash compare neutered
+UG07  guard   KILLED    OT-07                                                        REQUIRED coverage neutered
+UG08  guard   KILLED    OTX-06,OTX-23                                                PENDING-ROUTE check skipped
+UG09  guard   SURVIVED                                                               image-mode owner check removed
+UG10  guard   KILLED    OTX-16                                                       image-mode g/o-write check removed
+UG11  guard   KILLED    OTX-16                                                       unknown image-mode treated as production
+UG12  guard   KILLED    OTX-16                                                       route DoT value regex accepts anything
+UG13  guard   SURVIVED                                                               NFT invariant 'accept without a match' removed
+UG14  guard   SURVIVED                                                               loaded chain family/table check removed
+UG15  guard   SURVIVED                                                               loaded rule family/table check removed
+UG16  guard   KILLED    OTX-16                                                       codex BAD regex drops otel
+UG17  guard   SURVIVED                                                               managed_config mode check removed
+UG18  guard   SURVIVED                                                               managed_config owner check removed
+UG19  guard   KILLED    OTX-16,OTX-30                                                codex check exits 0 immediately
+UG20  guard   SURVIVED                                                               TOML arrays not traversed for keys
+UG21  guard   SURVIVED                                                               c7-peek.pem owner check removed
+UG22  guard   SURVIVED                                                               directory owner check removed
+UG23  guard   KILLED    OTX-25                                                       BOUNDARY_ALLOWED also allows extra.conf
+UG24  guard   SURVIVED                                                               nft conf parser tolerates unknown top-level statements
+UG25  guard   SURVIVED                                                               nft conf: policy from conf not checked (invariants use pin policy)
+UL01  launch  KILLED    OT-05                                                        stdin not closed
+UL02  launch  SURVIVED                                                               umask 077 removed
+UL03  launch  KILLED    OTX-22                                                       unit already active check removed
+UL04  launch  KILLED    OTX-24                                                       no-TCP-listener check removed
+UL05  launch  SURVIVED                                                               proof dir 0755
+UL06  launch  SURVIVED                                                               listener uid match is a prefix match
+UL07  launch  SURVIVED                                                               pre-start guard result ignored
+UL08  launch  KILLED    OT-04                                                        IPAddressDeny=any dropped
+UL09  launch  SURVIVED                                                               HUP trap removed
+UR01  revoke  KILLED    OTX-03                                                       SIGKILL escalation removed
+UR02  revoke  KILLED    OTX-03                                                       stop failure does not abort
+UR03  revoke  KILLED    OTX-14                                                       ids_of forgets sessionId
+UR04  revoke  SURVIVED                                                               individual revoke failure ignored
+UR05  revoke  SURVIVED                                                               quarantine dir 0755
+UR06  revoke  KILLED    OTX-03,OTX-13,OTX-14                                         verify skips connect-device
+UR07  revoke  SURVIVED                                                               fallback 'nothing moved' accepted
+UR08  revoke  KILLED    OTX-03,OTX-13,OTX-14                                         fallback leaves sqlite files (secrets only)
+UR09  revoke  KILLED    OTX-13,OTX-14,OTX-24                                         success exit even when entries remain
+US01  sweep   KILLED    OTX-24                                                       pilot home other-bits check removed
+US02  sweep   KILLED    OTX-02,OTX-24                                                forbidden id_ed25519 not checked
+UC01  config  KILLED    OT-08,OTX-24,OTX-26                                          allowlist wildcard .openai.com
+UC02  config  KILLED    OT-01,OT-02,OT-03,OT-04,OT-05,OT-07,OT-10,OT-12,OTX-01,OTX-0 managed_config adds an extra key
+SURVIVED: ['UG01', 'UG02', 'UG03', 'UG04', 'UG05', 'UG09', 'UG13', 'UG14', 'UG15', 'UG17', 'UG18', 'UG20', 'UG21', 'UG22', 'UG24', 'UG25', 'UL02', 'UL05', 'UL06', 'UL07', 'UL09', 'UR04', 'UR05', 'UR07']
+NOT-BUILT/REGEN-FAILED: []
+
+real	28m25.551s
+user	30m23.476s
+sys	15m25.772s
+
+# ======================================================================== SWEEP 2 (survivors, final bytes)
+# unseen mutant sweep on bundle HASHES.sha256 sha256 7350a96320deb22106616913f9b33fd94ec4a184bbce54a239dfb3825266a4ad; 24 mutants
+UG01  guard   KILLED    OTX-23                                                       policy owner check removed
+UG02  guard   KILLED    OTX-23                                                       manifest owner check removed
+UG03  guard   KILLED    OTX-23                                                       manifest 0444 check removed
+UG04  guard   KILLED    OTX-23                                                       manifest entry owner check removed
+UG05  guard   SURVIVED                                                               manifest entry g/o-write check removed
+UG09  guard   KILLED    OTX-23                                                       image-mode owner check removed
+UG13  guard   KILLED    OTX-15                                                       NFT invariant 'accept without a match' removed
+UG14  guard   KILLED    OTX-15                                                       loaded chain family/table check removed
+UG15  guard   KILLED    OTX-15                                                       loaded rule family/table check removed
+UG17  guard   KILLED    OTX-16                                                       managed_config mode check removed
+UG18  guard   SURVIVED                                                               managed_config owner check removed
+UG20  guard   KILLED    OTX-16                                                       TOML arrays not traversed for keys
+UG21  guard   KILLED    OTX-23,OTX-24                                                c7-peek.pem owner check removed
+UG22  guard   KILLED    OTX-22,OTX-23                                                directory owner check removed
+UG24  guard   KILLED    OTX-15,OTX-22                                                nft conf parser tolerates unknown top-level statements
+UG25  guard   KILLED    OTX-15,OTX-22                                                nft conf: policy from conf not checked (invariants use pin policy)
+UL02  launch  KILLED    OTX-24                                                       umask 077 removed
+UL05  launch  KILLED    OTX-24                                                       proof dir 0755
+UL06  launch  KILLED    OTX-19                                                       listener uid match is a prefix match
+UL07  launch  KILLED    OTX-24                                                       pre-start guard result ignored
+UL09  launch  KILLED    OTX-22                                                       HUP trap removed
+UR04  revoke  KILLED    OTX-13                                                       individual revoke failure ignored
+UR05  revoke  KILLED    OTX-13                                                       quarantine dir 0755
+UR07  revoke  KILLED    OTX-13                                                       fallback 'nothing moved' accepted
+SURVIVED: ['UG05', 'UG18']
+NOT-BUILT/REGEN-FAILED: []
+
+real	14m43.332s
+user	17m8.957s
+sys	5m37.558s

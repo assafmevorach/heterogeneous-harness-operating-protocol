@@ -1,0 +1,10 @@
+ab.chatgpt.com
+api.statsig.com
+events.statsigapi.net
+featuregates.org
+api.axiom.co
+app.t3.codes
+dns.google
+cloudflare-dns.com
+dns.quad9.net
+doh.opendns.com

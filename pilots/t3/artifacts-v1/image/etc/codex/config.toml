@@ -1,0 +1,19 @@
+# HHOP T3 pilot - Codex system config layer (A7, Codex part). Root-owned, 0444.
+# Keys read from openai/codex at rust-v0.174.0 (commit 2d42293d1d32079068f1e4ed8aa70fdbf146ec01):
+#   analytics.enabled            codex-rs/config/src/types.rs:265-268, config_toml.rs:559
+#   feedback.enabled             codex-rs/config/src/types.rs (FeedbackConfigToml), config_toml.rs:563
+#   otel.*_exporter = "none"     codex-rs/config/src/types.rs:642 (OtelExporterKind::None), config_toml.rs:574
+#   cli_auth_credentials_store   codex-rs/config/src/config_toml.rs:304 (file|keyring|auto|ephemeral)
+# System layer path /etc/codex/config.toml: codex-rs/config/src/loader/mod.rs:95.
+cli_auth_credentials_store = "file"
+
+[analytics]
+enabled = false
+
+[feedback]
+enabled = false
+
+[otel]
+exporter = "none"
+trace_exporter = "none"
+metrics_exporter = "none"

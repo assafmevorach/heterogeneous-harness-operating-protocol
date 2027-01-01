@@ -1,0 +1,703 @@
+{
+ "bundle_hashes_sha256": "9d285c8ee86815e882ca9f5e5b11c73da8ce77414b55827c6e9587b088c95e29",
+ "final_bundle_hashes_sha256": "7350a96320deb22106616913f9b33fd94ec4a184bbce54a239dfb3825266a4ad",
+ "results": [
+  {
+   "id": "UG01",
+   "area": "guard",
+   "desc": "policy owner check removed",
+   "status": "SURVIVED",
+   "killed_by": [],
+   "detail": []
+  },
+  {
+   "id": "UG02",
+   "area": "guard",
+   "desc": "manifest owner check removed",
+   "status": "SURVIVED",
+   "killed_by": [],
+   "detail": []
+  },
+  {
+   "id": "UG03",
+   "area": "guard",
+   "desc": "manifest 0444 check removed",
+   "status": "SURVIVED",
+   "killed_by": [],
+   "detail": []
+  },
+  {
+   "id": "UG04",
+   "area": "guard",
+   "desc": "manifest entry owner check removed",
+   "status": "SURVIVED",
+   "killed_by": [],
+   "detail": []
+  },
+  {
+   "id": "UG05",
+   "area": "guard",
+   "desc": "manifest entry g/o-write check removed",
+   "status": "SURVIVED",
+   "killed_by": [],
+   "detail": []
+  },
+  {
+   "id": "UG06",
+   "area": "guard",
+   "desc": "manifest entry hash compare neutered",
+   "status": "KILLED",
+   "killed_by": [
+    "OT-07",
+    "OT-10"
+   ],
+   "detail": [
+    [
+     "OT-07",
+     "A6 allowlist altered: got 0 want 36"
+    ],
+    [
+     "OT-10",
+     "one binary byte altered: got 0 want 36"
+    ]
+   ]
+  },
+  {
+   "id": "UG07",
+   "area": "guard",
+   "desc": "REQUIRED coverage neutered",
+   "status": "KILLED",
+   "killed_by": [
+    "OT-07"
+   ],
+   "detail": [
+    [
+     "OT-07",
+     "A6 nftables.conf dropped from manifest: got 0 want 37"
+    ]
+   ]
+  },
+  {
+   "id": "UG08",
+   "area": "guard",
+   "desc": "PENDING-ROUTE check skipped",
+   "status": "KILLED",
+   "killed_by": [
+    "OTX-06",
+    "OTX-23"
+   ],
+   "detail": [
+    [
+     "OTX-06",
+     "guard refuses while route is pending (E-15 analogue): got 0 want 40"
+    ],
+    [
+     "OTX-23",
+     "G7 route pending: 40: got 0 want 40"
+    ]
+   ]
+  },
+  {
+   "id": "UG09",
+   "area": "guard",
+   "desc": "image-mode owner check removed",
+   "status": "SURVIVED",
+   "killed_by": [],
+   "detail": []
+  },
+  {
+   "id": "UG10",
+   "area": "guard",
+   "desc": "image-mode g/o-write check removed",
+   "status": "KILLED",
+   "killed_by": [
+    "OTX-16"
+   ],
+   "detail": [
+    [
+     "OTX-16",
+     "work-tree .codex is a symlink: 43: got 124 want 43"
+    ]
+   ]
+  },
+  {
+   "id": "UG11",
+   "area": "guard",
+   "desc": "unknown image-mode treated as production",
+   "status": "KILLED",
+   "killed_by": [
+    "OTX-16"
+   ],
+   "detail": [
+    [
+     "OTX-16",
+     "U08 user config symlink (to benign content): 43: got 124 want 43"
+    ]
+   ]
+  },
+  {
+   "id": "UG12",
+   "area": "guard",
+   "desc": "route DoT value regex accepts anything",
+   "status": "KILLED",
+   "killed_by": [
+    "OTX-16"
+   ],
+   "detail": [
+    [
+     "OTX-16",
+     "NEW-3 FIFO at ~/.codex/config.toml: 43, no hang: got 124 want 43"
+    ]
+   ]
+  },
+  {
+   "id": "UG13",
+   "area": "guard",
+   "desc": "NFT invariant 'accept without a match' removed",
+   "status": "SURVIVED",
+   "killed_by": [],
+   "detail": []
+  },
+  {
+   "id": "UG14",
+   "area": "guard",
+   "desc": "loaded chain family/table check removed",
+   "status": "SURVIVED",
+   "killed_by": [],
+   "detail": []
+  },
+  {
+   "id": "UG15",
+   "area": "guard",
+   "desc": "loaded rule family/table check removed",
+   "status": "SURVIVED",
+   "killed_by": [],
+   "detail": []
+  },
+  {
+   "id": "UG16",
+   "area": "guard",
+   "desc": "codex BAD regex drops otel",
+   "status": "KILLED",
+   "killed_by": [
+    "OTX-16"
+   ],
+   "detail": [
+    [
+     "OTX-16",
+     "project config otel exporter: got 0 want 43"
+    ]
+   ]
+  },
+  {
+   "id": "UG17",
+   "area": "guard",
+   "desc": "managed_config mode check removed",
+   "status": "SURVIVED",
+   "killed_by": [],
+   "detail": []
+  },
+  {
+   "id": "UG18",
+   "area": "guard",
+   "desc": "managed_config owner check removed",
+   "status": "SURVIVED",
+   "killed_by": [],
+   "detail": []
+  },
+  {
+   "id": "UG19",
+   "area": "guard",
+   "desc": "codex check exits 0 immediately",
+   "status": "KILLED",
+   "killed_by": [
+    "OTX-16",
+    "OTX-30"
+   ],
+   "detail": [
+    [
+     "OTX-16",
+     "user config [analytics] enabled = true: got 0 want 43; user config analytics.enabled = true (dotted): got 0 want 43; project config otel exporter: got 0 want 43; user config feedback on: got 0 want 43"
+    ],
+    [
+     "OTX-30",
+     "NEW-7 analytics on, PYTHONPATH shadows tomllib: still 43: got 0 want 43"
+    ]
+   ]
+  },
+  {
+   "id": "UG20",
+   "area": "guard",
+   "desc": "TOML arrays not traversed for keys",
+   "status": "SURVIVED",
+   "killed_by": [],
+   "detail": []
+  },
+  {
+   "id": "UG21",
+   "area": "guard",
+   "desc": "c7-peek.pem owner check removed",
+   "status": "SURVIVED",
+   "killed_by": [],
+   "detail": []
+  },
+  {
+   "id": "UG22",
+   "area": "guard",
+   "desc": "directory owner check removed",
+   "status": "SURVIVED",
+   "killed_by": [],
+   "detail": []
+  },
+  {
+   "id": "UG23",
+   "area": "guard",
+   "desc": "BOUNDARY_ALLOWED also allows extra.conf",
+   "status": "KILLED",
+   "killed_by": [
+    "OTX-25"
+   ],
+   "detail": [
+    [
+     "OTX-25",
+     "QA-1 unlisted file in /etc/t3boundary: 45: got 0 want 45"
+    ]
+   ]
+  },
+  {
+   "id": "UG24",
+   "area": "guard",
+   "desc": "nft conf parser tolerates unknown top-level statements",
+   "status": "SURVIVED",
+   "killed_by": [],
+   "detail": []
+  },
+  {
+   "id": "UG25",
+   "area": "guard",
+   "desc": "nft conf: policy from conf not checked (invariants use pin policy)",
+   "status": "SURVIVED",
+   "killed_by": [],
+   "detail": []
+  },
+  {
+   "id": "UL01",
+   "area": "launch",
+   "desc": "stdin not closed",
+   "status": "KILLED",
+   "killed_by": [
+    "OT-05"
+   ],
+   "detail": [
+    [
+     "OT-05",
+     "stdin closed: got False want True"
+    ]
+   ]
+  },
+  {
+   "id": "UL02",
+   "area": "launch",
+   "desc": "umask 077 removed",
+   "status": "SURVIVED",
+   "killed_by": [],
+   "detail": []
+  },
+  {
+   "id": "UL03",
+   "area": "launch",
+   "desc": "unit already active check removed",
+   "status": "KILLED",
+   "killed_by": [
+    "OTX-22"
+   ],
+   "detail": [
+    [
+     "OTX-22",
+     "unit already active: 52 and the running unit is NOT stopped: got (0, False) want (52, False)"
+    ]
+   ]
+  },
+  {
+   "id": "UL04",
+   "area": "launch",
+   "desc": "no-TCP-listener check removed",
+   "status": "KILLED",
+   "killed_by": [
+    "OTX-24"
+   ],
+   "detail": [
+    [
+     "OTX-24",
+     "no listener: launcher 62: got 0 want 62"
+    ]
+   ]
+  },
+  {
+   "id": "UL05",
+   "area": "launch",
+   "desc": "proof dir 0755",
+   "status": "SURVIVED",
+   "killed_by": [],
+   "detail": []
+  },
+  {
+   "id": "UL06",
+   "area": "launch",
+   "desc": "listener uid match is a prefix match",
+   "status": "SURVIVED",
+   "killed_by": [],
+   "detail": []
+  },
+  {
+   "id": "UL07",
+   "area": "launch",
+   "desc": "pre-start guard result ignored",
+   "status": "SURVIVED",
+   "killed_by": [],
+   "detail": []
+  },
+  {
+   "id": "UL08",
+   "area": "launch",
+   "desc": "IPAddressDeny=any dropped",
+   "status": "KILLED",
+   "killed_by": [
+    "OT-04"
+   ],
+   "detail": [
+    [
+     "OT-04",
+     "full systemd-run argv == golden: got ['--unit=t3pilot-server', '--description=HHOP T3 pilot server (Option D)', '--uid=t3pilot', '--gid=t3pilot', '--service-type=exec', '--collect', '--no-ask-password"
+    ]
+   ]
+  },
+  {
+   "id": "UL09",
+   "area": "launch",
+   "desc": "HUP trap removed",
+   "status": "SURVIVED",
+   "killed_by": [],
+   "detail": []
+  },
+  {
+   "id": "UR01",
+   "area": "revoke",
+   "desc": "SIGKILL escalation removed",
+   "status": "KILLED",
+   "killed_by": [
+    "OTX-03"
+   ],
+   "detail": [
+    [
+     "OTX-03",
+     "stop fails: SIGKILL attempted: got False want True"
+    ]
+   ]
+  },
+  {
+   "id": "UR02",
+   "area": "revoke",
+   "desc": "stop failure does not abort",
+   "status": "KILLED",
+   "killed_by": [
+    "OTX-03"
+   ],
+   "detail": [
+    [
+     "OTX-03",
+     "stop fails: exit 80: got 0 want 80; stop fails: no revoke against live server: got True want False"
+    ]
+   ]
+  },
+  {
+   "id": "UR03",
+   "area": "revoke",
+   "desc": "ids_of forgets sessionId",
+   "status": "KILLED",
+   "killed_by": [
+    "OTX-14"
+   ],
+   "detail": [
+    [
+     "OTX-14",
+     "known shape sessionId: exit: got 81 want 0"
+    ]
+   ]
+  },
+  {
+   "id": "UR04",
+   "area": "revoke",
+   "desc": "individual revoke failure ignored",
+   "status": "SURVIVED",
+   "killed_by": [],
+   "detail": []
+  },
+  {
+   "id": "UR05",
+   "area": "revoke",
+   "desc": "quarantine dir 0755",
+   "status": "SURVIVED",
+   "killed_by": [],
+   "detail": []
+  },
+  {
+   "id": "UR06",
+   "area": "revoke",
+   "desc": "verify skips connect-device",
+   "status": "KILLED",
+   "killed_by": [
+    "OTX-03",
+    "OTX-13",
+    "OTX-14"
+   ],
+   "detail": [
+    [
+     "OTX-03",
+     "normal: connect-device checked: got False want True"
+    ],
+    [
+     "OTX-13",
+     "F-D1c verify-only garbage output (connect-device): exit: got 0 want 81; F-D1c verify-only garbage output (connect-device): fallback quarantine ran: got False want True; F-D1d two JSON docs, entries on"
+    ],
+    [
+     "OTX-14",
+     "connect-device real shape one trusted: exit: got 0 want 81; connect-device real shape one trusted: fallback quarantine ran: got False want True"
+    ]
+   ]
+  },
+  {
+   "id": "UR07",
+   "area": "revoke",
+   "desc": "fallback 'nothing moved' accepted",
+   "status": "SURVIVED",
+   "killed_by": [],
+   "detail": []
+  },
+  {
+   "id": "UR08",
+   "area": "revoke",
+   "desc": "fallback leaves sqlite files (secrets only)",
+   "status": "KILLED",
+   "killed_by": [
+    "OTX-03",
+    "OTX-13",
+    "OTX-14"
+   ],
+   "detail": [
+    [
+     "OTX-03",
+     "revoke fails: fallback exit 81: got 82 want 81; revoke fails: secrets quarantined: got False want True; revoke fails: originals gone: got True want False"
+    ],
+    [
+     "OTX-13",
+     "session list fails: revoke exit 81 (not 0): got 82 want 81; pairing list fails: revoke exit 81 (not 0): got 82 want 81"
+    ],
+    [
+     "OTX-14",
+     "alternate key tokenId: exit: got 82 want 81; alternate key session_id: exit: got 82 want 81; unknown wrapper object: exit: got 82 want 81; malformed JSON: exit: got 82 want 81; pairing alternate key: "
+    ]
+   ]
+  },
+  {
+   "id": "UR09",
+   "area": "revoke",
+   "desc": "success exit even when entries remain",
+   "status": "KILLED",
+   "killed_by": [
+    "OTX-13",
+    "OTX-14",
+    "OTX-24"
+   ],
+   "detail": [
+    [
+     "OTX-13",
+     "F-D1d two JSON docs, entries only in the first (connect-device): exit: got 0 want 81; F-D1d two JSON docs, entries only in the first (connect-device): fallback quarantine ran: got False want True; F-D"
+    ],
+    [
+     "OTX-14",
+     "alternate key session_id: exit: got 0 want 81; alternate key session_id: fallback quarantine ran: got False want True; connect-device real shape one trusted: exit: got 0 want 81; connect-device real s"
+    ],
+    [
+     "OTX-24",
+     "L8 no 'Managed policy applies.' line: launcher 60: got 124 want 60; L8: unit stopped: got False want True"
+    ]
+   ]
+  },
+  {
+   "id": "US01",
+   "area": "sweep",
+   "desc": "pilot home other-bits check removed",
+   "status": "KILLED",
+   "killed_by": [
+    "OTX-24"
+   ],
+   "detail": [
+    [
+     "OTX-24",
+     "L8 no 'Managed policy applies.' line: launcher 60: got 124 want 60; L8: unit stopped: got False want True"
+    ]
+   ]
+  },
+  {
+   "id": "US02",
+   "area": "sweep",
+   "desc": "forbidden id_ed25519 not checked",
+   "status": "KILLED",
+   "killed_by": [
+    "OTX-02",
+    "OTX-24"
+   ],
+   "detail": [
+    [
+     "OTX-02",
+     "reports 'forbidden credential present: /home/t3pilot/.ssh/id_ed25519': got False want True"
+    ],
+    [
+     "OTX-24",
+     "L8 no 'Managed policy applies.' line: launcher 60: got 124 want 60; L8: unit stopped: got False want True"
+    ]
+   ]
+  },
+  {
+   "id": "UC01",
+   "area": "config",
+   "desc": "allowlist wildcard .openai.com",
+   "status": "KILLED",
+   "killed_by": [
+    "OT-08",
+    "OTX-24",
+    "OTX-26"
+   ],
+   "detail": [
+    [
+     "OT-08",
+     "allowlist == required list: got ['.openai.com', 'api.openai.com', 'auth.openai.com', 'chatgpt.com'] want ['api.openai.com', 'auth.openai.com', 'chatgpt.com']; no wildcard: got True want False; resolve"
+    ],
+    [
+     "OTX-24",
+     "L8 no 'Managed policy applies.' line: launcher 60: got 124 want 60; L8: unit stopped: got False want True"
+    ],
+    [
+     "OTX-26",
+     "allowlist == pinned 3 hosts (non-empty): got ['.openai.com', 'api.openai.com', 'auth.openai.com', 'chatgpt.com'] want ['api.openai.com', 'auth.openai.com', 'chatgpt.com']"
+    ]
+   ]
+  },
+  {
+   "id": "UC02",
+   "area": "config",
+   "desc": "managed_config adds an extra key",
+   "status": "KILLED",
+   "killed_by": [
+    "OT-01",
+    "OT-02",
+    "OT-03",
+    "OT-04",
+    "OT-05",
+    "OT-07",
+    "OT-10",
+    "OT-12",
+    "OTX-01",
+    "OTX-05",
+    "OTX-06",
+    "OTX-07",
+    "OTX-09",
+    "OTX-15",
+    "OTX-16",
+    "OTX-18",
+    "OTX-19",
+    "OTX-22",
+    "OTX-24",
+    "OTX-25",
+    "OTX-30"
+   ],
+   "detail": [
+    [
+     "OT-01",
+     "control prod tree: got 43 want 0; control test tree: got 43 want 0"
+    ],
+    [
+     "OT-02",
+     "control prod tree: got 43 want 0; control test tree: got 43 want 0"
+    ],
+    [
+     "OT-03",
+     "control prod tree: got 43 want 0; control test tree: got 43 want 0"
+    ],
+    [
+     "OT-04",
+     "launcher exit: got 43 want 0; server argv token-by-token: got [] want ['/opt/t3/0.1.13/bin/t3', 'serve', '--mode', 'web', '--host', '127.0.0.1', '--port', '3773', '--base-dir', '/home/t3pilot/.t3', '-"
+    ],
+    [
+     "OT-05",
+     "StandardInput=null: got False want True"
+    ],
+    [
+     "OT-07",
+     "control prod tree: got 43 want 0; control test tree: got 43 want 0"
+    ],
+    [
+     "OT-10",
+     "staged tree matches: got 43 want 0"
+    ],
+    [
+     "OT-12",
+     "identical env starts: got 43 want 0; manager env diff refuses: got 43 want 50; pending record refuses: got 43 want 51"
+    ],
+    [
+     "OTX-01",
+     "control prod tree: got 43 want 0; control test tree: got 43 want 0"
+    ],
+    [
+     "OTX-05",
+     "proof written: got False want True"
+    ],
+    [
+     "OTX-06",
+     "guard refuses when ruleset not loaded: got 43 want 41"
+    ],
+    [
+     "OTX-07",
+     "T3CODE_LAN=false: got False want True"
+    ],
+    [
+     "OTX-09",
+     "argv --host 127.0.0.1 --port 3773: got False want True"
+    ],
+    [
+     "OTX-15",
+     "loaded ruleset == pinned: guard 0: got 43 want 0; loaded: bare accept in output refused: got 43 want 42; loaded: accept with comment refused: got 43 want 42; loaded: DNS 53 accept refused: got 43 want"
+    ],
+    [
+     "OTX-16",
+     "user config without those keys: got 43 want 0"
+    ],
+    [
+     "OTX-18",
+     "preset T3_LAUNCH_CLEAN + manager env differs: exit 50: got 43 want 50; normal start: exit 0: got 43 want 0"
+    ],
+    [
+     "OTX-19",
+     "pilot UDP socket 0.0.0.0:5353: launcher 62: got 43 want 62; extra TCP listener only at re-check: launcher 62: got 43 want 62; TCP 127.0.0.1:3773 only: launcher 0: got 43 want 0"
+    ],
+    [
+     "OTX-22",
+     "SIGTERM: unit stopped: got False want True; normal start: exit 0, unit left running: got (43, False) want (0, False)"
+    ],
+    [
+     "OTX-24",
+     "L7 listener 0.0.0.0:3773: launcher 62: got 43 want 62; L7 listener [::]:3773: launcher 62: got 43 want 62; no listener: launcher 62: got 43 want 62; L8 no 'Managed policy applies.' line: launcher 60: "
+    ],
+    [
+     "OTX-25",
+     "control: c7-peek.pem regular 0600: 0: got 43 want 0"
+    ],
+    [
+     "OTX-30",
+     "accept-all ruleset, clean env: 42: got 43 want 42; NEW-7 accept-all ruleset, PYTHONPATH shadows json: still 42: got 43 want 42"
+    ]
+   ]
+  }
+ ]
+}

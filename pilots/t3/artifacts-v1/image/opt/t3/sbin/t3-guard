@@ -1,0 +1,474 @@
+#!/bin/bash -p
+# HHOP T3 pilot guard (artifact A1; packet v3.0 P2-P4; K-0084/K-0142 B1, N6).
+# Install: /opt/t3/sbin/t3-guard  owner root:root  mode 0555  (hash in A5 t3-manifest.tsv)
+# Runs as root before every server start (called by A2) and again after start (post-start re-hash).
+# Refuses (non-zero, one exit code per reason) on ANY failure. Never starts anything itself.
+# Exit codes: 0 ok | 11 image-mode | 12 cannot cd to / | 20 policy absent | 21 policy symlink | 22 policy not a regular
+# file (directory, FIFO, device, socket) | 23 policy owner/mode | 24 policy directory unsafe |
+# 25 policy hash wrong for this image mode (incl. cross-mode) | 30 manifest file unsafe |
+# 31 manifest has PENDING-BUILD rows | 32 manifest entry absent | 33 entry symlink |
+# 34 entry not regular | 35 entry owner/mode | 36 entry hash mismatch | 37 required path not covered |
+# 40 boundary route placeholder present | 41 boundary ruleset not loaded with default drop |
+# 42 loaded ruleset differs from the pinned rules | 43 Codex config: analytics/feedback/otel key in a
+# pilot-writable config, managed layer absent/wrong, symlink or unparseable TOML (D4) | 44 boundary/image directory unsafe |
+# 45 unlisted file / non-regular entry in boundary dir, c7-peek.pem not root:proxy 0640 | 46 on-disk nftables.conf differs from the pinned rules
+# Needs python3 >= 3.11 in the image (tomllib; N4). Absent python3 or tomllib refuses (fail closed).
+set -u
+umask 077
+# NEW-7: never trust the caller's environment. -p (shebang) ignores BASH_ENV/ENV and imported
+# functions; PATH is reset; every tool is absolute; python3 runs isolated (-I: no PYTHON* variables,
+# no user site, script dir not on sys.path; -S: no site module), so a shadowing PYTHONPATH cannot
+# replace json/tomllib/re.
+PATH=/usr/sbin:/usr/bin:/sbin:/bin; export PATH
+unset PYTHONPATH PYTHONHOME PYTHONSTARTUP PYTHONSAFEPATH BASH_ENV ENV CDPATH GLOBIGNORE LD_PRELOAD LD_LIBRARY_PATH LD_AUDIT IFS 2>/dev/null; IFS=$' \t\n'
+# --- BEGIN SITE CONSTANTS ---
+ROOT=""
+EXPECT_UID=0
+SHA256SUM=/usr/bin/sha256sum
+STAT=/usr/bin/stat
+GREP=/usr/bin/grep
+NFT=/usr/sbin/nft
+FIND=/usr/bin/find
+PYTHON=/usr/bin/python3
+CUT=/usr/bin/cut
+CAT=/usr/bin/cat
+PEM_GROUP=proxy
+# --- END SITE CONSTANTS ---
+# V23 (fix pass 3): never run in the caller's working directory (a re.py/json.py there, or an
+# unreadable cwd, must not matter). "$ROOT/" is "/" on the image.
+cd -- "$ROOT/" 2>/dev/null || { echo "T3-GUARD REFUSE code=12 reason=cannot cd to /" >&2; exit 12; }
+
+H_PROD="3b693965dcfa82fe66a6668f147706fde69326bfeb962757e00664163867a6b7"
+H_TEST="bbe71dea9ad19f907fc29877aea02b471df6623cf5f351bfc6c01088adf49260"
+POLICY_DIR="/etc/t3code"
+POLICY="/etc/t3code/policy.json"
+MODE_FILE="/opt/t3/etc/image-mode"
+MANIFESTS="/opt/t3/etc/t3-manifest.tsv /opt/codex/etc/codex-manifest.tsv"
+REQUIRED="/etc/codex/managed_config.toml /etc/t3code/policy.json /opt/t3/sbin/t3-guard /opt/t3/sbin/t3-launch /opt/t3/sbin/t3-revoke /opt/t3/sbin/t3-acl-sweep /opt/t3/etc/image-mode /opt/t3/etc/a8-port.json /opt/t3/etc/locked-settings.json /opt/t3/etc/manager-env.expected /etc/codex/config.toml /etc/t3boundary/nftables.conf /etc/t3boundary/route.conf /etc/t3boundary/squid.conf /etc/t3boundary/allowlist.txt /etc/t3boundary/deny-analytics.txt /etc/t3boundary/unbound.conf /etc/t3boundary/unbound-route.conf /etc/ssh/sshd_config.d/t3pilot.conf /opt/t3/0.1.13/bin/t3 /opt/codex/0.174.0/bin/codex"
+
+read -r -d '' NFT_CHECK <<'T3NFTPY'
+import json, os, re, sys
+# Guard D3/N1 (fix pass 2). ONE canonical pin, written in the same nft syntax as
+# /etc/t3boundary/nftables.conf. Two checks use it:
+#   "conf"   : the on-disk nftables.conf, comments stripped, must equal the pin rule-for-rule  (guard 46)
+#   "loaded" : `nft -j list ruleset` (WHOLE ruleset, N7; libnftables-json schema) is rendered back to
+#              the same canonical text and must equal the pin rule-for-rule, order included   (guard 42)
+# Rule CONTENT is compared (matches, values, verdicts), never counts. Counter packet/byte values are
+# normalized out (`counter`), so a live ruleset with traffic still compares. Independent invariants:
+# every base chain is type filter, policy drop; the last rule of output and input is a drop; no
+# accept without a match. Anything unknown (vmap, jump, goto, set/map objects) renders to text the
+# pin cannot contain, so it is refused.
+PIN = {
+ "output": {"hook": "output", "rules": [
+  'oif "lo" udp dport 53 meta skuid "proxy" accept',
+  'oif "lo" tcp dport 53 meta skuid "proxy" accept',
+  'oif "lo" meta l4proto { tcp, udp } th dport 53 drop',
+  'oif "lo" accept',
+  'ct state established,related accept',
+  'meta skuid "proxy" tcp dport 443 ct state new log prefix "t3b-proxy-out " accept',
+  'meta skuid "unbound" ip daddr $UPSTREAM_DOT_V4 tcp dport 853 ct state new log prefix "t3b-dns-out " accept',
+  'log prefix "t3b-deny-out " counter drop']},
+ "input": {"hook": "input", "rules": [
+  'iif "lo" accept',
+  'ct state established,related accept',
+  'ip saddr $OPERATOR_SSH_SRC_V4 tcp dport 22 ct state new accept',
+  'log prefix "t3b-deny-in " counter drop']},
+ "forward": {"hook": "forward", "rules": []},
+}
+FINAL_DROP = ("output", "input")
+QUOTED_META = {"oif", "iif", "oifname", "iifname", "skuid", "skgid"}
+BARE_META = {"oif", "iif", "oifname", "iifname"}
+
+def invariants(chains):
+    # chains: name -> {"hook","policy","type","rules":[text]}
+    for name in PIN:
+        c = chains.get(name)
+        if c is None: return f"chain {name} missing"
+        if c.get("type") != "filter" or c.get("hook") != PIN[name]["hook"] or c.get("policy") != "drop":
+            return f"chain {name} not base filter hook {PIN[name]['hook']} policy drop"
+        for r in c["rules"]:
+            t = r.split()
+            if t and t[-1] == "accept" and len(t) == 1:
+                return f"chain {name}: accept without a match"
+        if name in FINAL_DROP and (not c["rules"] or c["rules"][-1].split()[-1] != "drop"):
+            return f"chain {name}: last rule is not a drop"
+    if set(chains) != set(PIN): return "chain set differs from pin"
+    return None
+
+def compare(chains, pin):
+    for name in PIN:
+        got, want = chains[name]["rules"], pin[name]["rules"]
+        if got != want:
+            for i in range(max(len(got), len(want))):
+                g = got[i] if i < len(got) else "<none>"; w = want[i] if i < len(want) else "<none>"
+                if g != w: return f"chain {name} rule {i+1}: got [{g}] want [{w}]"
+    return None
+
+# ---------------------------------------------------------------- on-disk nftables.conf
+def strip_comments(t):
+    out = []
+    for l in t.splitlines():
+        q = False; buf = ""
+        for i, ch in enumerate(l):
+            if ch == '"': q = not q
+            if ch == "#" and not q and (i == 0 or l[i-1] in " \t"): break
+            buf += ch
+        out.append(re.sub(r"\s+", " ", buf.strip()))
+    return [l for l in out if l]
+
+def parse_conf(path):
+    lines = strip_comments(open(path, encoding="utf-8").read())
+    chains = {}; i = 0; tables = 0; cur = None; depth = 0
+    for l in lines:
+        if depth == 0:
+            if l in ("flush ruleset", 'include "/etc/t3boundary/route.conf"', "#!/usr/sbin/nft -f"): continue
+            if l == "table inet t3pilot_boundary {": tables += 1; depth = 1; continue
+            return None, f"unexpected top-level statement: {l}"
+        elif depth == 1:
+            m = re.fullmatch(r"chain (\S+) \{", l)
+            if m:
+                cur = {"rules": []}; chains[m.group(1)] = cur; depth = 2; continue
+            if l == "}": depth = 0; continue
+            return None, f"unexpected statement in table: {l}"
+        else:
+            if l == "}": depth = 1; cur = None; continue
+            m = re.fullmatch(r"type (\S+) hook (\S+) priority 0; policy (\S+);", l)
+            if m and "hook" not in cur:
+                cur.update(type=m.group(1), hook=m.group(2), policy=m.group(3)); continue
+            cur["rules"].append(l)
+    if tables != 1 or depth != 0: return None, "table inet t3pilot_boundary not declared exactly once"
+    return chains, None
+
+# ---------------------------------------------------------------- loaded ruleset (nft -j)
+def val(v, quote):
+    if isinstance(v, bool): return f"<bool:{v}>"
+    if isinstance(v, (int,)): return str(v)
+    if isinstance(v, str): return f'"{v}"' if quote else v
+    if isinstance(v, list): return ",".join(val(e, quote) for e in v)
+    if isinstance(v, dict) and set(v) == {"set"} and isinstance(v["set"], list):
+        return "{ " + ", ".join(val(e, quote) for e in v["set"]) + " }"
+    return "<UNKNOWN:" + json.dumps(v, sort_keys=True) + ">"
+
+def left(l):
+    if isinstance(l, dict) and set(l) == {"meta"} and set(l["meta"]) == {"key"}:
+        k = l["meta"]["key"]; return (k if k in BARE_META else "meta " + k), k in QUOTED_META
+    if isinstance(l, dict) and set(l) == {"payload"} and set(l["payload"]) == {"protocol", "field"}:
+        return f'{l["payload"]["protocol"]} {l["payload"]["field"]}', False
+    if isinstance(l, dict) and set(l) == {"ct"} and set(l["ct"]) == {"key"}:
+        return f'ct {l["ct"]["key"]}', False
+    return "<UNKNOWN:" + json.dumps(l, sort_keys=True) + ">", False
+
+def stmt(s):
+    if not isinstance(s, dict) or len(s) != 1: return "<UNKNOWN:" + json.dumps(s, sort_keys=True) + ">"
+    (k, v), = s.items()
+    if k == "match" and isinstance(v, dict) and set(v) == {"op", "left", "right"}:
+        lt, q = left(v["left"])
+        op = v["op"]
+        # "==" and implicit "in" (flag/set membership) both print as no operator in nft syntax
+        opt = "" if op in ("==", "in") else op + " "
+        return f"{lt} {opt}{val(v['right'], q)}"
+    if k in ("accept", "drop") and v is None: return k
+    if k == "counter" and (v is None or (isinstance(v, dict) and set(v) <= {"packets", "bytes"} and all(isinstance(x, int) and not isinstance(x, bool) for x in v.values()))):
+        return "counter"   # N1: packet/byte values normalized out
+    if k == "log" and isinstance(v, dict) and set(v) == {"prefix"}:
+        return f'log prefix "{v["prefix"]}"'
+    return "<UNKNOWN:" + json.dumps(s, sort_keys=True) + ">"
+
+def render(expr):
+    # a bare {"comment": ...} statement is dropped so a comment cannot change meaning
+    return " ".join(stmt(s) for s in expr if not (isinstance(s, dict) and set(s) == {"comment"}))
+
+def parse_loaded(doc):
+    objs = doc["nftables"]
+    tables = [o["table"] for o in objs if "table" in o]
+    if len(tables) != 1 or tables[0].get("family") != "inet" or tables[0].get("name") != "t3pilot_boundary":
+        return None, "N7: the whole ruleset must be exactly one table, inet t3pilot_boundary (no other table or chain may hook input/forward/output)"
+    chains = {}
+    for o in objs:
+        if "chain" in o:
+            c = o["chain"]
+            if c.get("family") != "inet" or c.get("table") != "t3pilot_boundary": return None, "chain outside table"
+            if c.get("name") in chains: return None, "duplicate chain"
+            if c.get("prio") != 0: return None, f"chain {c.get('name')} priority not 0"
+            chains[c.get("name")] = {"type": c.get("type"), "hook": c.get("hook"), "policy": c.get("policy"), "rules": []}
+    for o in objs:
+        if "rule" in o:
+            r = o["rule"]
+            if r.get("chain") not in chains or r.get("family") != "inet" or r.get("table") != "t3pilot_boundary":
+                return None, "rule in unknown chain/table"
+            chains[r["chain"]]["rules"].append(render(r.get("expr", [])))
+        elif not any(k in o for k in ("metainfo", "table", "chain")):
+            return None, "unexpected object (set/map/flowtable/element)"
+    return chains, None
+
+def subst(pin, env):
+    out = {}
+    for n, c in pin.items():
+        rules = []
+        for r in c["rules"]:
+            for k, v in env.items():
+                r = r.replace("$" + k, v if v else "<UNSET:" + k + ">")
+            rules.append(r)
+        out[n] = {"hook": c["hook"], "rules": rules}
+    return out
+
+def main():
+    pin_err = invariants({n: {"type": "filter", "hook": c["hook"], "policy": "drop", "rules": c["rules"]} for n, c in PIN.items()})
+    if pin_err: print("pin itself violates invariants: " + pin_err); return 1
+    mode = sys.argv[1] if len(sys.argv) > 1 else ""
+    if mode == "conf":
+        try: chains, err = parse_conf(sys.argv[2])
+        except Exception as ex: print(f"nftables.conf unreadable: {type(ex).__name__}"); return 1
+        if err: print(err); return 1
+        pin = PIN
+    elif mode == "loaded":
+        try: chains, err = parse_loaded(json.load(sys.stdin))
+        except Exception as ex: print(f"nft json unreadable: {type(ex).__name__}"); return 1
+        if err: print(err); return 1
+        pin = subst(PIN, {"UPSTREAM_DOT_V4": os.environ.get("T3_DOT", ""), "OPERATOR_SSH_SRC_V4": os.environ.get("T3_SSH", "")})
+    else:
+        print("usage: conf <path> | loaded < json"); return 1
+    err = invariants(chains)
+    if err: print(err); return 1
+    err = compare(chains, pin)
+    if err: print(err); return 1
+    return 0
+sys.exit(main())
+T3NFTPY
+read -r -d '' CODEX_CHECK <<'T3CDXPY'
+import os, re, stat, sys, unicodedata
+# Guard D4 (fix pass 2). Fail closed on anything it cannot prove.
+#  (a) the legacy MANAGED layer /etc/codex/managed_config.toml must exist, be a regular non-symlink
+#      file owned by root, mode 0444, parse as TOML, and equal EXPECTED_MANAGED exactly; this is
+#      required here even if a manifest or REQUIRED list forgets it.
+#  (b) every pilot-writable Codex config is parsed with tomllib (not a regex): CODEX_HOME
+#      (/home/t3pilot/.codex), every .codex entry anywhere under the work tree, and .codex in every
+#      ancestor of the work tree (Codex 0.174.0 reads project layers between project root and cwd).
+#      Refuse if any parsed key path has a component containing analytics, feedback or otel, if any
+#      such file does not parse, if any .codex entry or any file under it is a symlink, or if the work
+#      tree contains a symlink to anything other than a regular file inside the work tree.
+try:
+    import tomllib
+except Exception:
+    print("python3 without tomllib (needs >= 3.11): cannot parse Codex config"); sys.exit(1)
+ROOT, EUID = sys.argv[1], int(sys.argv[2])
+HOME = "/home/t3pilot"; WORK = HOME + "/work"; CODEX_HOME = HOME + "/.codex"
+# X-T4 (fix pass 3) key rule, applied to EVERY segment of every parsed key path (tables, dotted keys,
+# inline tables, arrays of tables). Normalize the segment: NFKC (fullwidth etc.), split camelCase,
+# casefold, split into tokens on anything that is not [0-9a-z]. Refuse if
+#   - the tokens joined together contain "analytics" or "feedback" anywhere (analytics_enabled,
+#     disable_feedback, AnalyticsEnabled, feed_back, xanalytics), or
+#   - any token STARTS with "otel" (otel, otel_exporter, otelExporter, OTEL).
+# "otel" is matched only as a token prefix so unrelated words (hotel, motel_rate) are not refused.
+# Known limit: letters outside a-z/0-9 after NFKC (homoglyphs such as a Cyrillic "a") split tokens.
+def segment_is_bad(seg):
+    s = unicodedata.normalize("NFKC", str(seg))
+    s = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", s)
+    toks = [t for t in re.split(r"[^0-9a-z]+", s.casefold()) if t]
+    flat = "".join(toks)
+    return "analytics" in flat or "feedback" in flat or any(t.startswith("otel") for t in toks)
+EXPECTED_MANAGED = {
+    "cli_auth_credentials_store": "file",
+    "analytics": {"enabled": False},
+    "feedback": {"enabled": False},
+    "otel": {"exporter": "none", "trace_exporter": "none", "metrics_exporter": "none"},
+}
+def fail(msg):
+    print(msg); sys.exit(1)
+def show(p): return p[len(ROOT):] if ROOT and p.startswith(ROOT) else p
+
+def load(p):
+    try:
+        with open(p, "rb") as f: return tomllib.load(f)
+    except Exception as ex:
+        fail(f"{show(p)} does not parse as TOML ({type(ex).__name__}); fail closed")
+
+# (a) managed layer
+mp = ROOT + "/etc/codex/managed_config.toml"
+try: st = os.lstat(mp)
+except FileNotFoundError: fail("/etc/codex/managed_config.toml absent (required managed layer)")
+if stat.S_ISLNK(st.st_mode): fail("/etc/codex/managed_config.toml is a symlink")
+if not stat.S_ISREG(st.st_mode): fail("/etc/codex/managed_config.toml is not a regular file")
+if st.st_uid != EUID: fail("/etc/codex/managed_config.toml owner")
+if stat.S_IMODE(st.st_mode) != 0o444: fail("/etc/codex/managed_config.toml mode must be 0444")
+if load(mp) != EXPECTED_MANAGED: fail("/etc/codex/managed_config.toml content differs from the pinned analytics/feedback/otel-off layer")
+
+# (b) pilot-writable layers
+def bad_keys(d, path=()):
+    if isinstance(d, dict):
+        for k, v in d.items():
+            p = path + (str(k),)
+            if segment_is_bad(k): yield ".".join(p)
+            yield from bad_keys(v, p)
+    elif isinstance(d, list):
+        for i, e in enumerate(d): yield from bad_keys(e, path + (str(i),))
+
+def check_toml(p):
+    hits = list(bad_keys(load(p)))
+    if hits: fail(f"{show(p)} sets {hits[0]} (analytics/feedback/otel)")
+
+def check_codex_entry(p):
+    st = os.lstat(p)
+    if stat.S_ISLNK(st.st_mode): fail(f"{show(p)} is a symlink")
+    if stat.S_ISREG(st.st_mode):
+        if p.endswith(".toml"): check_toml(p)
+        return
+    if not stat.S_ISDIR(st.st_mode): fail(f"{show(p)} is not a regular file or directory")
+    for dp, dns, fns in os.walk(p, followlinks=False):
+        for n in dns + fns:
+            q = os.path.join(dp, n)
+            if os.path.islink(q): fail(f"{show(q)} is a symlink under a Codex config dir")
+        for n in fns:
+            q = os.path.join(dp, n)
+            if not stat.S_ISREG(os.lstat(q).st_mode): fail(f"{show(q)} is not a regular file")
+            if n.endswith(".toml"): check_toml(q)
+
+# ancestors of the work tree (and CODEX_HOME itself, which is HOME/.codex)
+a = WORK
+while True:
+    if a != "/" and os.path.islink(ROOT + a):
+        fail(f"{a} is a symlink (F-D4f: no symlinked folder on the Codex config walk)")
+    c = ROOT + (a if a != "/" else "") + "/.codex"
+    if os.path.lexists(c): check_codex_entry(c)
+    if a == "/": break
+    a = os.path.dirname(a)
+
+# every .codex anywhere under the work tree; symlinks in the work tree must be file links inside it
+wr = ROOT + WORK
+if os.path.lexists(wr):
+    if os.path.islink(wr): fail(f"{WORK} is a symlink")
+    real_wr = os.path.realpath(wr)
+    for dp, dns, fns in os.walk(wr, followlinks=False):
+        for n in dns + fns:
+            q = os.path.join(dp, n)
+            if os.path.islink(q):
+                t = os.path.realpath(q)
+                if not (os.path.isfile(t) and t.startswith(real_wr + os.sep)):
+                    fail(f"{show(q)} is a symlink to a directory, a missing target or a path outside the work tree")
+            if n == ".codex": check_codex_entry(q)
+        dns[:] = [n for n in dns if n != ".codex" and not os.path.islink(os.path.join(dp, n))]
+sys.exit(0)
+T3CDXPY
+refuse() { echo "T3-GUARD REFUSE code=$1 reason=$2" >&2; exit "$1"; }
+owner_of() { "$STAT" -c %u -- "$1"; }
+perm_of() { "$STAT" -c %a -- "$1"; }
+group_of() { "$STAT" -c %G -- "$1"; }
+hash_of() { "$SHA256SUM" < "$1" | "$CUT" -d' ' -f1; }
+gw_or_ow() { local p; p=$(perm_of "$1"); [ $(( 8#$p & 8#022 )) -ne 0 ]; }
+
+# 1. image mode (production image vs separate test image; P3)
+mf="$ROOT$MODE_FILE"
+[ -L "$mf" ] && refuse 11 "image-mode is a symlink"
+[ -f "$mf" ] || refuse 11 "image-mode absent or not a regular file"
+[ "$(owner_of "$mf")" = "$EXPECT_UID" ] || refuse 11 "image-mode owner"
+gw_or_ow "$mf" && refuse 11 "image-mode writable by group/other"
+IMAGE_MODE=$("$CAT" -- "$mf")
+case "$IMAGE_MODE" in
+  production) WANT="$H_PROD" ;;
+  test) WANT="$H_TEST" ;;
+  *) refuse 11 "image-mode must be production or test" ;;
+esac
+
+# 2. policy directory must be a real root-owned directory, not group/other writable (K-0084 B1)
+pd="$ROOT$POLICY_DIR"
+[ -L "$pd" ] && refuse 24 "policy directory is a symlink"
+[ -d "$pd" ] || refuse 24 "policy directory absent"
+[ "$(owner_of "$pd")" = "$EXPECT_UID" ] || refuse 24 "policy directory owner"
+gw_or_ow "$pd" && refuse 24 "policy directory writable by group/other"
+
+# 3. policy file: symlink, absent, non-regular, owner/mode - in BOTH modes (P2)
+pf="$ROOT$POLICY"
+[ -L "$pf" ] && refuse 21 "policy is a symlink"
+[ -e "$pf" ] || refuse 20 "policy absent"
+[ -f "$pf" ] || refuse 22 "policy is not a regular file"
+[ "$(owner_of "$pf")" = "$EXPECT_UID" ] || refuse 23 "policy owner"
+[ "$(perm_of "$pf")" = "444" ] || refuse 23 "policy mode must be 0444"
+
+# 4. policy hash must be THIS mode's hash; the other mode's hash is refused (cross-mode, P3)
+got=$(hash_of "$pf")
+[ "$got" = "$WANT" ] || refuse 25 "policy sha256 $got does not match $IMAGE_MODE pin"
+
+# 5. manifests (A5, A9): every listed file present, regular, root-owned, not g/o-writable, hash equal
+covered=" "
+for m in $MANIFESTS; do
+  mp="$ROOT$m"
+  [ -L "$mp" ] && refuse 30 "manifest $m is a symlink"
+  [ -f "$mp" ] || refuse 30 "manifest $m absent"
+  [ "$(owner_of "$mp")" = "$EXPECT_UID" ] || refuse 30 "manifest $m owner"
+  [ "$(perm_of "$mp")" = "444" ] || refuse 30 "manifest $m mode must be 0444"
+  "$GREP" -q 'PENDING-BUILD' -- "$mp" && refuse 31 "manifest $m still has PENDING-BUILD rows"
+  while IFS=$'\t' read -r p uid mode sha; do
+    case "$p" in ''|'#'*) continue ;; esac
+    f="$ROOT$p"
+    [ -L "$f" ] && refuse 33 "$p is a symlink"
+    [ -e "$f" ] || refuse 32 "$p absent"
+    [ -f "$f" ] || refuse 34 "$p is not a regular file"
+    [ "$(owner_of "$f")" = "$EXPECT_UID" ] || refuse 35 "$p owner"
+    gw_or_ow "$f" && refuse 35 "$p writable by group/other"
+    case "$mode" in 444|555) ;; *) refuse 35 "$p manifest mode $mode is not 444 or 555 (no setuid/setgid/sticky/write)" ;; esac
+    [ "$(perm_of "$f")" = "$mode" ] || refuse 35 "$p mode differs from manifest"
+    [ "$(hash_of "$f")" = "$sha" ] || refuse 36 "$p sha256 mismatch"
+    covered="$covered$p "
+  done < "$mp"
+done
+for r in $REQUIRED; do
+  case "$covered" in *" $r "*) ;; *) refuse 37 "required path $r not covered by a manifest" ;; esac
+done
+
+# 6. boundary: route placeholder means the route was never decided -> fail closed (E-15)
+if "$GREP" -D skip -rlq 'PENDING-ROUTE' -- "$ROOT/etc/t3boundary"; then
+  refuse 40 "boundary still contains PENDING-ROUTE"
+fi
+# 6b. boundary and image directories (QA-1): real root-owned directories, not group/other
+# writable; no unlisted regular file in /etc/t3boundary (c7-peek.pem is generated in D, allowed).
+for d in /etc /etc/t3boundary /etc/t3code /etc/codex /etc/ssh /etc/ssh/sshd_config.d /opt /opt/t3 /opt/t3/sbin /opt/t3/etc \
+         /opt/t3/0.1.13 /opt/t3/0.1.13/bin /opt/codex /opt/codex/etc /opt/codex/0.174.0 /opt/codex/0.174.0/bin; do
+  dp="$ROOT$d"
+  [ -L "$dp" ] && refuse 44 "directory $d is a symlink"
+  [ -d "$dp" ] || refuse 44 "directory $d absent"
+  [ "$(owner_of "$dp")" = "$EXPECT_UID" ] || refuse 44 "directory $d owner"
+  gw_or_ow "$dp" && refuse 44 "directory $d writable by group/other"
+done
+# QA NEW-4: /etc/t3boundary is flat. Any subdirectory, symlink or non-regular entry at any depth is
+# refused (45), and every regular file must be a listed name directly in /etc/t3boundary.
+BOUNDARY_ALLOWED=" nftables.conf route.conf squid.conf unbound.conf allowlist.txt deny-analytics.txt unbound-route.conf required-hosts.txt c7-peek.pem "
+bscan=$("$FIND" "$ROOT/etc/t3boundary" -mindepth 1 \( -type d -o -type l -o ! -type f \) -print 2>&1) || refuse 45 "cannot scan /etc/t3boundary"
+[ -z "$bscan" ] || refuse 45 "subdirectory, symlink or non-regular entry in /etc/t3boundary: ${bscan#$ROOT}"
+while IFS= read -r f; do
+  b=${f##*/}
+  case "$BOUNDARY_ALLOWED" in *" $b "*) ;; *) refuse 45 "unlisted file in /etc/t3boundary: $b" ;; esac
+done < <("$FIND" "$ROOT/etc/t3boundary" -mindepth 1 -maxdepth 1 -type f -print)
+# c7-peek.pem is generated in D (not in a manifest). N6/V27 (fix pass 3): if present it must be a
+# regular file, owner root, group proxy, mode exactly 0640 (CREDENTIALS.json C7): squid runs as
+# user proxy and must read the key; nobody else may.
+pem="$ROOT/etc/t3boundary/c7-peek.pem"
+if [ -e "$pem" ] || [ -L "$pem" ]; then
+  [ -L "$pem" ] && refuse 45 "c7-peek.pem is a symlink"
+  [ -f "$pem" ] || refuse 45 "c7-peek.pem is not a regular file"
+  [ "$(owner_of "$pem")" = "$EXPECT_UID" ] || refuse 45 "c7-peek.pem owner"
+  [ "$(group_of "$pem")" = "$PEM_GROUP" ] || refuse 45 "c7-peek.pem group must be $PEM_GROUP"
+  [ "$(perm_of "$pem")" = "640" ] || refuse 45 "c7-peek.pem mode must be exactly 0640"
+fi
+
+# 6c. Codex config (D4, fix pass 2). Codex 0.174.0 layers: system < user < project (every folder
+# from project root to cwd) < session flags < legacy managed file (/etc/codex/managed_config.toml):
+# evidence/codex-precedence-INDEX.md (openai/codex 2d42293d, loader/local.rs lines 190-207, layer_io.rs
+# lines 21-22 and 220-234, loader/README.md lines 24-46). The managed layer is REQUIRED here with exact
+# content, and every pilot-writable Codex config is PARSED (tomllib) wherever Codex could read it.
+cmsg=$("$PYTHON" -I -S -c "$CODEX_CHECK" "$ROOT" "$EXPECT_UID" 2>&1) || refuse 43 "codex config: ${cmsg:-check failed}"
+
+# 7. boundary (D3/N1, fix pass 2). The on-disk nftables.conf must equal the pinned rules (46), and
+# the LOADED ruleset (`nft -j list`, libnftables-json) rendered back to nft syntax must equal the same
+# pin rule-for-rule (42): content (matches, values, verdicts), not counts; counter values ignored.
+route="$ROOT/etc/t3boundary/route.conf"
+T3_DOT=""; T3_SSH=""
+while IFS= read -r rl; do
+  if [[ "$rl" =~ ^define[[:space:]]+UPSTREAM_DOT_V4[[:space:]]*=[[:space:]]*([0-9.]+(/[0-9]+)?)[[:space:]]*$ ]]; then T3_DOT="${BASH_REMATCH[1]}"; fi
+  if [[ "$rl" =~ ^define[[:space:]]+OPERATOR_SSH_SRC_V4[[:space:]]*=[[:space:]]*([0-9.]+)(/32)?[[:space:]]*$ ]]; then T3_SSH="${BASH_REMATCH[1]}"; fi
+done < "$route"
+export T3_DOT T3_SSH
+nmsg=$("$PYTHON" -I -S -c "$NFT_CHECK" conf "$ROOT/etc/t3boundary/nftables.conf" 2>&1) || refuse 46 "nftables.conf differs from the pinned rules: ${nmsg:-check failed}"
+rules=$("$NFT" -j list ruleset 2>/dev/null) || refuse 41 "nft ruleset not readable"
+nmsg=$(printf '%s' "$rules" | "$PYTHON" -I -S -c "$NFT_CHECK" loaded 2>&1) || refuse 42 "loaded boundary ruleset differs from the pinned default-deny rules: ${nmsg:-check failed}"
+echo "T3-GUARD OK mode=$IMAGE_MODE policy_sha256=$got"
+exit 0

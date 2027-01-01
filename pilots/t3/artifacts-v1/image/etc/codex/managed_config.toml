@@ -1,0 +1,22 @@
+# HHOP T3 pilot - Codex legacy MANAGED config layer (D4). Root-owned, 0444. Path /etc/codex/managed_config.toml
+# (openai/codex rust-v0.174.0 @ 2d42293d: loader/layer_io.rs L21-L22 constant, L220-L234 default path; loader/local.rs L190-L207 layer order). It outranks the user and
+# project layers (loader/README.md "Layering model"), so a pilot-written ~/.codex/config.toml cannot turn
+# analytics back on. The guard also refuses if a user/project config has a key path segment matching the guard X-T4 rule (analytics/feedback anywhere, otel as a token prefix; exit 43).
+# Keys read from openai/codex at rust-v0.174.0 (commit 2d42293d1d32079068f1e4ed8aa70fdbf146ec01):
+#   analytics.enabled            codex-rs/config/src/types.rs:265-268, config_toml.rs:559
+#   feedback.enabled             codex-rs/config/src/types.rs (FeedbackConfigToml), config_toml.rs:563
+#   otel.*_exporter = "none"     codex-rs/config/src/types.rs:642 (OtelExporterKind::None), config_toml.rs:574
+#   cli_auth_credentials_store   codex-rs/config/src/config_toml.rs:304 (file|keyring|auto|ephemeral)
+# System layer path /etc/codex/config.toml: codex-rs/config/src/loader/mod.rs:95.
+cli_auth_credentials_store = "file"
+
+[analytics]
+enabled = false
+
+[feedback]
+enabled = false
+
+[otel]
+exporter = "none"
+trace_exporter = "none"
+metrics_exporter = "none"

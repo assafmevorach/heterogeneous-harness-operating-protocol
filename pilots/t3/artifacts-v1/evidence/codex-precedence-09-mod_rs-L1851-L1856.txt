@@ -1,0 +1,14 @@
+# Evidence for bundle HASHES.sha256 sha256 7350a96320deb22106616913f9b33fd94ec4a184bbce54a239dfb3825266a4ad (upstream excerpt; content unchanged below)
+# Excerpt 9: codex-rs/config/src/loader/mod.rs L1851-L1856
+# Commit: 2d42293d1d32079068f1e4ed8aa70fdbf146ec01 (tag rust-v0.174.0)
+# Permalink: https://github.com/openai/codex/blob/2d42293d1d32079068f1e4ed8aa70fdbf146ec01/codex-rs/config/src/loader/mod.rs#L1851-L1856
+# Raw: https://raw.githubusercontent.com/openai/codex/2d42293d1d32079068f1e4ed8aa70fdbf146ec01/codex-rs/config/src/loader/mod.rs
+# Note: Project layers: every folder between project_root and cwd, increasing precedence toward cwd (so nested .codex dirs matter).
+# Convenience copy only; verify against the permalink.
+
+1851: /// Return the appropriate list of layers (each with
+1852: /// [ConfigLayerSource::Project] as the source) between `cwd` and
+1853: /// `project_root`, inclusive. The list is ordered in _increasing_ precdence,
+1854: /// starting from folders closest to `project_root` (which is the lowest
+1855: /// precedence) to those closest to `cwd` (which is the highest precedence).
+1856: /// Any warnings are stack-level startup messages, not additional config layers.

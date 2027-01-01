@@ -1,0 +1,23 @@
+# A5 t3-manifest.tsv
+T3 /etc/t3code/policy.json:444
+T3 /opt/t3/sbin/t3-guard:555
+T3 /opt/t3/sbin/t3-launch:555
+T3 /opt/t3/sbin/t3-revoke:555
+T3 /opt/t3/sbin/t3-acl-sweep:555
+T3 /opt/t3/etc/image-mode:444
+T3 /opt/t3/etc/a8-port.json:444
+T3 /opt/t3/etc/locked-settings.json:444
+T3 /opt/t3/etc/manager-env.expected:444:PENDING
+T3 /etc/t3boundary/nftables.conf:444
+T3 /etc/t3boundary/route.conf:444:PENDING
+T3 /etc/t3boundary/squid.conf:444
+T3 /etc/t3boundary/allowlist.txt:444
+T3 /etc/t3boundary/deny-analytics.txt:444
+T3 /etc/t3boundary/unbound.conf:444
+T3 /etc/t3boundary/unbound-route.conf:444:PENDING
+T3 /etc/ssh/sshd_config.d/t3pilot.conf:444
+T3 /opt/t3/0.1.13/bin/t3:555:PENDING
+# A9 codex-manifest.tsv
+CX /etc/codex/config.toml:444
+CX /etc/codex/managed_config.toml:444
+CX /opt/codex/0.174.0/bin/codex:555:PENDING

@@ -1,0 +1,17 @@
+# Evidence for bundle HASHES.sha256 sha256 7350a96320deb22106616913f9b33fd94ec4a184bbce54a239dfb3825266a4ad (upstream excerpt; content unchanged below)
+# Excerpt 8: codex-rs/config/src/loader/mod.rs L590-L598
+# Commit: 2d42293d1d32079068f1e4ed8aa70fdbf146ec01 (tag rust-v0.174.0)
+# Permalink: https://github.com/openai/codex/blob/2d42293d1d32079068f1e4ed8aa70fdbf146ec01/codex-rs/config/src/loader/mod.rs#L590-L598
+# Raw: https://raw.githubusercontent.com/openai/codex/2d42293d1d32079068f1e4ed8aa70fdbf146ec01/codex-rs/config/src/loader/mod.rs
+# Note: insert_layer_by_precedence: layers kept in ascending precedence order.
+# Convenience copy only; verify against the permalink.
+
+590: fn insert_layer_by_precedence(layers: &mut Vec<ConfigLayerEntry>, layer: ConfigLayerEntry) {
+591:     match layers
+592:         .iter()
+593:         .position(|existing| existing.name.precedence() > layer.name.precedence())
+594:     {
+595:         Some(index) => layers.insert(index, layer),
+596:         None => layers.push(layer),
+597:     }
+598: }

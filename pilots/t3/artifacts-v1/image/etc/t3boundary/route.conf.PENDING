@@ -1,0 +1,7 @@
+# PENDING-ROUTE: route-specific boundary values. NOT deployable until the owner route decision
+# (packet v3.0 D5) fills these with real addresses and removes this marker line.
+# Install path at build: /etc/t3boundary/route.conf. The guard refuses (exit 40) while any
+# file under /etc/t3boundary contains the marker string PENDING-ROUTE.
+# 192.0.2.0/24 is the RFC 5737 documentation range: placeholders only, not a live host.
+define UPSTREAM_DOT_V4 = 192.0.2.53
+define OPERATOR_SSH_SRC_V4 = 192.0.2.10/32
